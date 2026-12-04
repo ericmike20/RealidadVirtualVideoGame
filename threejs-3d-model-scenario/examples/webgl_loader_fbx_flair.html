@@ -9,16 +9,16 @@
 		<style>
 			#controls-hud {
 				position: fixed;
-				bottom: 14px;
-				left: 14px;
+				bottom: 16px;
+				left: 16px;
 				background: rgba(14, 10, 8, 0.72);
 				color: #fff;
-				padding: 10px 14px;
+				padding: 12px 16px;
 				border-radius: 10px;
 				border: 1px solid rgba(255, 255, 255, 0.1);
 				font-family: sans-serif;
-				font-size: 12px;
-				line-height: 1.45;
+				font-size: 13px;
+				line-height: 1.5;
 				z-index: 100;
 				pointer-events: none;
 			}
@@ -28,7 +28,7 @@
 
 			#weapon-hotbar {
 				position: fixed;
-				bottom: 14px;
+				bottom: 16px;
 				left: 50%;
 				transform: translateX(-50%);
 				display: flex;
@@ -88,19 +88,18 @@
 				opacity: 0.85;
 			}
 
-			/* HUD de combate compacto en esquina superior izquierda (fuera del centro) */
 			#combat-hud {
 				position: fixed;
-				top: 14px;
-				left: 14px;
+				top: 16px;
+				left: 16px;
 				background: rgba(14, 10, 8, 0.82);
 				color: #fff;
-				padding: 10px 13px;
+				padding: 14px 16px;
 				border-radius: 10px;
 				border: 1px solid rgba(255, 138, 66, 0.25);
 				font-family: sans-serif;
-				font-size: 12px;
-				width: 255px;
+				font-size: 13px;
+				min-width: 300px;
 				z-index: 120;
 				pointer-events: none;
 				box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
@@ -109,8 +108,8 @@
 				display: flex;
 				justify-content: space-between;
 				align-items: center;
-				margin-bottom: 6px;
-				font-size: 12.5px;
+				margin-bottom: 8px;
+				font-size: 13.5px;
 			}
 			.coin-badge {
 				color: #ffd43b;
@@ -124,10 +123,10 @@
 				display: flex;
 				justify-content: space-between;
 				align-items: center;
-				margin-bottom: 8px;
-				font-size: 11.5px;
+				margin-bottom: 10px;
+				font-size: 12.5px;
 				color: #f4e7dc;
-				gap: 8px;
+				gap: 10px;
 			}
 			.equipped-weapon-label {
 				color: #ffb36b;
@@ -137,16 +136,16 @@
 				display: flex;
 				justify-content: space-between;
 				align-items: center;
-				font-size: 11.5px;
-				margin-bottom: 3px;
+				font-size: 12.5px;
+				margin-bottom: 4px;
 			}
 			.bar-outer {
 				width: 100%;
-				height: 10px;
+				height: 12px;
 				background: rgba(255, 255, 255, 0.14);
 				border-radius: 999px;
 				overflow: hidden;
-				margin-bottom: 8px;
+				margin-bottom: 10px;
 				border: 1px solid rgba(255, 255, 255, 0.08);
 			}
 			#player-hp-fill {
@@ -181,31 +180,31 @@
 			}
 			.aim-badge {
 				margin-top: 2px;
-				padding: 3px 6px;
+				padding: 4px 8px;
 				border-radius: 6px;
 				background: rgba(110, 245, 155, 0.14);
 				border: 1px solid rgba(110, 245, 155, 0.35);
-				font-size: 10.5px;
+				font-size: 11.5px;
 				color: #8affb2;
 				display: none;
 				text-align: center;
 				font-weight: bold;
 			}
 			.big-jump-badge {
-				margin-top: 3px;
-				padding: 3px 6px;
+				margin-top: 4px;
+				padding: 4px 8px;
 				border-radius: 6px;
 				background: rgba(112, 214, 255, 0.16);
 				border: 1px solid rgba(112, 214, 255, 0.45);
-				font-size: 10.5px;
+				font-size: 11.5px;
 				color: #70d6ff;
 				display: none;
 				text-align: center;
 				font-weight: bold;
 			}
 			.shop-hint-badge {
-				margin-top: 4px;
-				font-size: 10.5px;
+				margin-top: 6px;
+				font-size: 11.5px;
 				color: #ffd43b;
 				text-align: center;
 				opacity: 0.92;
@@ -332,12 +331,12 @@
 
 			#game-banner {
 				position: fixed;
-				top: 24%;
+				top: 38%;
 				left: 50%;
 				transform: translate(-50%, -50%);
 				background: rgba(15, 10, 8, 0.9);
 				color: #fff;
-				padding: 18px 26px;
+				padding: 20px 28px;
 				border-radius: 10px;
 				border: 1px solid rgba(255, 106, 61, 0.6);
 				font-family: sans-serif;
@@ -349,11 +348,11 @@
 			#game-banner h2 {
 				margin: 0 0 8px 0;
 				color: #ff6a3d;
-				font-size: 22px;
+				font-size: 24px;
 			}
 			#game-banner p {
 				margin: 0;
-				font-size: 13.5px;
+				font-size: 14px;
 				line-height: 1.45;
 			}
 
@@ -666,20 +665,10 @@
 			let currentAnimName = 'Idle';
 			let pendingAnimation = null;
 
-			// Altura correcta de cámara en 1.ª persona PC vs WebXR local-floor
+			// Modelo FBX real para brazos/cuerpo en 1.ª persona (PC y VR)
 			const FP_PC_FORWARD_OFFSET = 6;
 			const FP_BODY_FORWARD_OFFSET = 26;
 			const FP_BODY_Y_OFFSET = -22;
-			const PLAYER_RADIUS = 26;
-			const PLAYER_HEIGHT = 175;
-			const EYE_HEIGHT = 172;
-			const VR_EYE_HEIGHT = 170;
-			const STEP_CLIMB_HEIGHT = 36;
-			const GRAVITY = 740;
-			const JUMP_IMPULSE = 405;
-			const BIG_JUMP_IMPULSE = 530;
-			const JUMP_TAKEOFF_DELAY = 0.14;
-			const MESA_TOP_Y = 240;
 
 			const fpBodyAdjust = {
 				visible: true,
@@ -700,6 +689,7 @@
 			let fpLeftShoulderBone = null;
 			let fpLeftForeArmBone = null;
 
+			// Efecto visual mejorado de Hurricane Kick (anillos, vórtice y ráfagas orbitales)
 			let hurricaneAuraGroup = null;
 			let hurricaneRingMesh = null;
 			let hurricaneOuterRingMesh = null;
@@ -717,6 +707,9 @@
 			let vrHudCanvas = null;
 			let vrHudTexture = null;
 			let vrHudMesh = null;
+			let vrShopCanvas = null;
+			let vrShopTexture = null;
+			let vrShopMesh = null;
 			let isVRTriggerDown = false;
 			let isVRGripRightDown = false;
 			let twoHandStabilityFactor = 0;
@@ -781,6 +774,17 @@
 			const VR_SMOOTH_TURN_SPEED = 2.15;
 			const MAP_BOUNDARY_RADIUS = 2050;
 
+			// Física y colisiones del jugador (1.ª persona)
+			const PLAYER_RADIUS = 26;
+			const PLAYER_HEIGHT = 175;
+			const EYE_HEIGHT = 160;
+			const STEP_CLIMB_HEIGHT = 36;
+			const GRAVITY = 740;
+			const JUMP_IMPULSE = 405;
+			const BIG_JUMP_IMPULSE = 530;
+			const JUMP_TAKEOFF_DELAY = 0.14;
+			const MESA_TOP_Y = 240;
+
 			let verticalVelocity = 0;
 			let isGrounded = true;
 			let pendingJumpTimer = 0;
@@ -793,11 +797,13 @@
 			let bigJumpFlipDuration = 0.72;
 			let bigJumpFeedbackTimer = 0;
 
+			// Apuntado y disparo
 			let isRightMouseDown = false;
 			let isLeftMouseDown = false;
 			let isAiming = false;
 			let currentCameraFov = 55;
 
+			// Estado general de partida, pausa, tienda, rondas, monedas y botiquines
 			const PLAYER_MAX_HP = 100;
 			const BASE_ROUND_ENEMY_COUNT = 5;
 			const ROUND_ENEMY_INCREMENT = 2;
@@ -828,6 +834,7 @@
 			let isHurricaneActive = false;
 			let hurricaneTickTimer = 0;
 
+			// Coleccionables
 			const coinPickups = [];
 			const healthPickups = [];
 			const HEALTH_SPAWN_INTERVAL = 34.0;
@@ -837,6 +844,7 @@
 
 			let bgSound = null;
 
+			// Enemigos y proyectiles
 			const enemies = [];
 			const projectiles = [];
 			const enemyClips = {
@@ -853,6 +861,7 @@
 			let rangedBaseModel = null;
 			let enemyAssetsReady = false;
 
+			// Montaje de arma 3D
 			let weaponMountNode = null;
 			let activeWeaponMesh = null;
 
@@ -942,6 +951,7 @@
 
 			const worldColliders = [];
 
+			// Cámara 1.ª persona (PC)
 			const NORMAL_FOV = 55;
 			const AIM_FOV = 42;
 			const BIG_JUMP_FOV_BOOST = 6;
@@ -1066,8 +1076,9 @@
 				prepareOriginalFBXMaterials( fpFbxModel );
 				hideHeadMeshesForFirstPerson( fpFbxModel );
 
+				// En el rig de Mixamo el personaje mira hacia +Z local; lo rotamos para alinearlo con -Z (vista de cámara)
 				fpFbxModel.rotation.set( 0, Math.PI, 0 );
-				fpFbxModel.position.set( 0, - 156, - 28 );
+				fpFbxModel.position.set( 0, - 148, - 28 );
 				fpFbxGroup.add( fpFbxModel );
 
 				fpFbxMixer = new THREE.AnimationMixer( fpFbxModel );
@@ -1151,7 +1162,8 @@
 
 				if ( ! fpFbxGroup ) return;
 
-				const shouldShow = fpBodyAdjust.visible && gameStarted && ! isPaused && ! gameOver;
+				// En VR ocultamos el cuerpo FBX de cámara para evitar oclusión o desfase de escala frente a los mandos
+				const shouldShow = ! isInVRSession && fpBodyAdjust.visible && gameStarted && ! isPaused && ! gameOver;
 				fpFbxGroup.visible = shouldShow;
 				if ( ! shouldShow ) return;
 
@@ -1167,25 +1179,12 @@
 				const offsetZ = ( fpBodyAdjust.forwardOffset - FP_BODY_FORWARD_OFFSET ) * 0.45;
 				const offsetY = ( fpBodyAdjust.yOffset - FP_BODY_Y_OFFSET ) * 0.45;
 
-				if ( isInVRSession && controllerRight ) {
-
-					fpFbxGroup.position.set(
-						bobX * 0.5,
-						- 24 + offsetY * 0.35,
-						- 14 + recoilKick * 0.5 + offsetZ * 0.35
-					);
-					fpFbxGroup.rotation.set( 0.08, 0, 0 );
-
-				} else {
-
-					fpFbxGroup.position.set(
-						bobX + aimOffsetX,
-						- bobY + aimOffsetY + offsetY,
-						recoilKick + offsetZ
-					);
-					fpFbxGroup.rotation.set( 0, 0, 0 );
-
-				}
+				fpFbxGroup.position.set(
+					bobX + aimOffsetX,
+					- bobY + aimOffsetY + offsetY,
+					recoilKick + offsetZ
+				);
+				fpFbxGroup.rotation.set( 0, 0, 0 );
 
 				if ( isHurricaneActive ) {
 
@@ -1205,6 +1204,7 @@
 
 				}
 
+				// Ajuste adicional sutil de alcance y postura de brazos del FBX hacia el arma
 				const aimLift = isAiming ? 0.14 : 0;
 				const recoilLift = firingAnimTimer > 0 ? 0.1 : 0;
 
@@ -1368,8 +1368,7 @@
 					if ( isInVRSession && renderer && renderer.xr ) {
 
 						const xrCam = renderer.xr.getCamera();
-						const activeCam = ( xrCam.cameras && xrCam.cameras[ 0 ] ) ? xrCam.cameras[ 0 ] : camera;
-						const camFwd = new THREE.Vector3( 0, 0, - 1 ).applyQuaternion( activeCam.quaternion );
+						const camFwd = new THREE.Vector3( 0, 0, - 1 ).applyQuaternion( xrCam.quaternion );
 						camFwd.y = 0;
 						if ( camFwd.lengthSq() > 0.0001 ) {
 
@@ -1521,6 +1520,7 @@
 				attachWeaponToCharacter();
 				renderWeaponHotbar();
 				updateVRHudCanvas();
+				updateVRShopCanvas();
 				if ( isShopOpen ) {
 
 					renderWeaponShop();
@@ -1537,6 +1537,31 @@
 				const idx = ownedList.findIndex( w => w.id === equippedWeaponId );
 				const nextWeapon = ownedList[ ( idx + 1 ) % ownedList.length ];
 				equipWeaponById( nextWeapon.id );
+
+			}
+
+			function buyOrEquipNextInVRShop() {
+
+				const idx = weaponCatalog.findIndex( w => w.id === equippedWeaponId );
+				const candidate = weaponCatalog[ ( idx + 1 ) % weaponCatalog.length ];
+				if ( ! candidate ) return;
+
+				if ( ownedWeaponIds.has( candidate.id ) ) {
+
+					equipWeaponById( candidate.id );
+
+				} else if ( playerCoins >= candidate.price ) {
+
+					playerCoins -= candidate.price;
+					ownedWeaponIds.add( candidate.id );
+					equippedWeaponId = candidate.id;
+					updateCombatHUD();
+					updateEquippedWeaponHUD();
+					attachWeaponToCharacter();
+					renderWeaponShop();
+					updateVRShopCanvas();
+
+				}
 
 			}
 
@@ -1563,7 +1588,7 @@
 			}
 
 			// =========================================================================
-			// HUD 3D EN ESPACIO PARA META QUEST 3
+			// HUD 3D Y TIENDA 3D EN ESPACIO PARA META QUEST 3
 			// =========================================================================
 			function createVRHudPanel() {
 
@@ -1573,7 +1598,7 @@
 				vrHudTexture = new THREE.CanvasTexture( vrHudCanvas );
 				vrHudTexture.colorSpace = THREE.SRGBColorSpace;
 
-				const panelGeo = new THREE.PlaneGeometry( 1.05, 0.525 );
+				const panelGeo = new THREE.PlaneGeometry( 0.72, 0.36 );
 				const panelMat = new THREE.MeshBasicMaterial( {
 					map: vrHudTexture,
 					transparent: true,
@@ -1583,13 +1608,119 @@
 
 				vrHudMesh = new THREE.Mesh( panelGeo, panelMat );
 				vrHudMesh.name = 'VRWristOrHeadHud';
-				vrHudMesh.position.set( - 0.36, - 0.16, - 1.25 );
-				vrHudMesh.rotation.set( - 0.15, 0.24, 0 );
+				// Posición en metros respecto a la cámara en sesión local-floor VR
+				vrHudMesh.position.set( - 0.28, - 0.14, - 1.15 );
+				vrHudMesh.rotation.set( - 0.12, 0.22, 0 );
 				vrHudMesh.visible = false;
 				vrHudMesh.renderOrder = 999;
 
 				camera.add( vrHudMesh );
 				updateVRHudCanvas();
+
+			}
+
+			function createVRShopPanel() {
+
+				vrShopCanvas = document.createElement( 'canvas' );
+				vrShopCanvas.width = 840;
+				vrShopCanvas.height = 540;
+				vrShopTexture = new THREE.CanvasTexture( vrShopCanvas );
+				vrShopTexture.colorSpace = THREE.SRGBColorSpace;
+
+				const shopGeo = new THREE.PlaneGeometry( 1.25, 0.80 );
+				const shopMat = new THREE.MeshBasicMaterial( {
+					map: vrShopTexture,
+					transparent: true,
+					opacity: 0.96,
+					depthTest: false
+				} );
+
+				vrShopMesh = new THREE.Mesh( shopGeo, shopMat );
+				vrShopMesh.name = 'VRWeaponShopPanel';
+				vrShopMesh.position.set( 0, 0.04, - 1.35 );
+				vrShopMesh.visible = false;
+				vrShopMesh.renderOrder = 1001;
+
+				camera.add( vrShopMesh );
+				updateVRShopCanvas();
+
+			}
+
+			function updateVRShopCanvas() {
+
+				if ( ! vrShopCanvas || ! vrShopTexture ) return;
+				const ctx = vrShopCanvas.getContext( '2d' );
+				ctx.clearRect( 0, 0, vrShopCanvas.width, vrShopCanvas.height );
+
+				ctx.fillStyle = 'rgba(20, 13, 9, 0.95)';
+				ctx.fillRect( 0, 0, vrShopCanvas.width, vrShopCanvas.height );
+
+				ctx.strokeStyle = 'rgba(255, 168, 52, 0.85)';
+				ctx.lineWidth = 5;
+				ctx.strokeRect( 6, 6, vrShopCanvas.width - 12, vrShopCanvas.height - 12 );
+
+				ctx.fillStyle = '#ff8c3b';
+				ctx.font = 'bold 30px sans-serif';
+				ctx.fillText( 'TIENDA DE ARMAS VR', 32, 52 );
+
+				ctx.fillStyle = '#ffd43b';
+				ctx.font = 'bold 26px sans-serif';
+				ctx.fillText( `MONEDAS: ${playerCoins}`, 560, 52 );
+
+				const idx = weaponCatalog.findIndex( w => w.id === equippedWeaponId );
+				const nextCandidate = weaponCatalog[ ( idx + 1 ) % weaponCatalog.length ];
+
+				weaponCatalog.forEach( function ( w, i ) {
+
+					const owned = ownedWeaponIds.has( w.id );
+					const equipped = equippedWeaponId === w.id;
+					const isNext = nextCandidate && nextCandidate.id === w.id;
+					const y = 95 + i * 86;
+
+					ctx.fillStyle = equipped ? 'rgba(110, 245, 155, 0.16)' : ( isNext ? 'rgba(255, 168, 52, 0.14)' : 'rgba(255, 255, 255, 0.05)' );
+					ctx.fillRect( 32, y, 776, 72 );
+
+					ctx.strokeStyle = equipped ? '#6ef59b' : ( isNext ? '#ffd43b' : 'rgba(255, 255, 255, 0.15)' );
+					ctx.lineWidth = 2;
+					ctx.strokeRect( 32, y, 776, 72 );
+
+					ctx.fillStyle = '#ffffff';
+					ctx.font = 'bold 22px sans-serif';
+					ctx.fillText( `[${w.slotKey}] ${w.name}`, 48, y + 30 );
+
+					ctx.fillStyle = '#d8c2b2';
+					ctx.font = '18px sans-serif';
+					ctx.fillText( `Daño: ${w.damage} | Cadencia: ${( 1 / w.cooldown ).toFixed( 1 )}/s`, 48, y + 56 );
+
+					ctx.textAlign = 'right';
+					if ( equipped ) {
+
+						ctx.fillStyle = '#6ef59b';
+						ctx.font = 'bold 20px sans-serif';
+						ctx.fillText( 'EQUIPADA', 788, y + 43 );
+
+					} else if ( owned ) {
+
+						ctx.fillStyle = '#70d6ff';
+						ctx.font = 'bold 20px sans-serif';
+						ctx.fillText( 'COMPRADA [Y]', 788, y + 43 );
+
+					} else {
+
+						ctx.fillStyle = playerCoins >= w.price ? '#ffd43b' : '#9ca3af';
+						ctx.font = 'bold 20px sans-serif';
+						ctx.fillText( `PRECIO: ${w.price}`, 788, y + 43 );
+
+					}
+					ctx.textAlign = 'left';
+
+				} );
+
+				ctx.fillStyle = '#70d6ff';
+				ctx.font = 'bold 20px sans-serif';
+				ctx.fillText( '[Y] Comprar/Equipar siguiente arma   |   [X] Cerrar tienda y jugar', 32, 510 );
+
+				vrShopTexture.needsUpdate = true;
 
 			}
 
@@ -1657,7 +1788,7 @@
 				ctx.font = '19px sans-serif';
 				if ( isShopOpen ) {
 
-					ctx.fillText( 'TIENDA ABIERTA: [Y] equipar/ciclar | [X] cerrar', 24, 266 );
+					ctx.fillText( 'TIENDA ABIERTA: [Y] comprar/equipar | [X] cerrar y jugar', 24, 266 );
 
 				} else if ( gameOver ) {
 
@@ -1691,18 +1822,18 @@
 
 				const lineGeo = new THREE.BufferGeometry().setFromPoints( [
 					new THREE.Vector3( 0, 0, 0 ),
-					new THREE.Vector3( 0, 0, - 8 )
+					new THREE.Vector3( 0, 0, - 4 )
 				] );
 				const lineMat = new THREE.LineBasicMaterial( {
 					color: 0xff8c3b,
 					transparent: true,
-					opacity: 0.65
+					opacity: 0.75
 				} );
 				vrAimLine = new THREE.Line( lineGeo, lineMat );
 				vrAimLine.visible = false;
 				controllerRight.add( vrAimLine );
 
-				const dotGeo = new THREE.SphereGeometry( 0.035, 12, 12 );
+				const dotGeo = new THREE.SphereGeometry( 0.025, 12, 12 );
 				const dotMat = new THREE.MeshBasicMaterial( { color: 0x6ef59b } );
 				vrAimDot = new THREE.Mesh( dotGeo, dotMat );
 				vrAimDot.visible = false;
@@ -1717,7 +1848,13 @@
 						return;
 
 					}
-					if ( ! isPaused && ! isShopOpen && ! playerDying && ! gameOver ) {
+					if ( isShopOpen ) {
+
+						buyOrEquipNextInVRShop();
+						return;
+
+					}
+					if ( ! isPaused && ! playerDying && ! gameOver ) {
 
 						isVRTriggerDown = true;
 						firePlayerShot();
@@ -1747,9 +1884,14 @@
 				renderer.xr.addEventListener( 'sessionstart', function () {
 
 					isInVRSession = true;
-					// En WebXR local-floor la cámara XR ya toma la altura del visor desde el suelo del rig
+					// En local-floor el visor ya aporta la altura real desde el suelo; evitamos sumar EYE_HEIGHT extra
 					camera.position.set( 0, 0, 0 );
 					camera.rotation.set( 0, 0, 0 );
+					if ( playerRig ) {
+
+						playerRig.position.y = Math.max( 0, getTerrainHeightAt( playerRig.position.x, playerRig.position.z ) * 0.01 );
+
+					}
 
 					if ( vrStatusNoteEl ) vrStatusNoteEl.textContent = 'Sesión VR activa';
 					if ( startScreenEl ) startScreenEl.style.display = 'none';
@@ -1758,6 +1900,7 @@
 					if ( crosshairEl ) crosshairEl.style.display = 'none';
 					if ( vrAimLine ) vrAimLine.visible = true;
 					if ( vrHudMesh ) vrHudMesh.visible = true;
+					if ( vrShopMesh ) vrShopMesh.visible = false;
 
 					if ( document.pointerLockElement && document.exitPointerLock ) {
 
@@ -1775,10 +1918,9 @@
 						isPaused = false;
 						isShopOpen = false;
 						updateVRHudCanvas();
+						updateVRShopCanvas();
 
 					}
-
-					attachWeaponToCharacter();
 
 					if ( bgSound && bgSound.buffer && ! bgSound.isPlaying ) {
 
@@ -1798,6 +1940,7 @@
 					if ( vrAimLine ) vrAimLine.visible = false;
 					if ( vrAimDot ) vrAimDot.visible = false;
 					if ( vrHudMesh ) vrHudMesh.visible = false;
+					if ( vrShopMesh ) vrShopMesh.visible = false;
 					if ( crosshairEl ) crosshairEl.style.display = 'block';
 					if ( vrStatusNoteEl ) vrStatusNoteEl.textContent = '';
 
@@ -1917,8 +2060,7 @@
 				}
 
 				const xrCam = renderer.xr.getCamera();
-				const activeCam = ( xrCam.cameras && xrCam.cameras[ 0 ] ) ? xrCam.cameras[ 0 ] : camera;
-				const camFwd = new THREE.Vector3( 0, 0, - 1 ).applyQuaternion( activeCam.quaternion );
+				const camFwd = new THREE.Vector3( 0, 0, - 1 ).applyQuaternion( xrCam.quaternion );
 				camFwd.y = 0;
 				if ( camFwd.lengthSq() < 0.0001 ) camFwd.set( 0, 0, - 1 );
 				camFwd.normalize();
@@ -1962,6 +2104,7 @@
 
 						setShopOpen( ! isShopOpen );
 						updateVRHudCanvas();
+						updateVRShopCanvas();
 
 					}
 
@@ -1974,6 +2117,10 @@
 					if ( gameOver ) {
 
 						resetPlayerAndWave();
+
+					} else if ( isShopOpen ) {
+
+						buyOrEquipNextInVRShop();
 
 					} else if ( gameStarted && ! playerDying ) {
 
@@ -2033,7 +2180,7 @@
 			}
 
 			// =========================================================================
-			// ARMAS 3D PROCEDURALES + ALINEACIÓN EN BRAZO / LADO DERECHO
+			// ARMAS 3D PROCEDURALES + AGARRE A DOS MANOS + MANO DERECHA EN VR
 			// =========================================================================
 			function buildProceduralWeaponMesh( weaponId ) {
 
@@ -2221,18 +2368,12 @@
 
 				if ( isInVRSession && controllerRight ) {
 
-					if ( weaponMountNode.parent !== scene ) {
-
-						scene.add( weaponMountNode );
-
-					}
+					weaponMountNode.parent !== scene && scene.add( weaponMountNode );
 					controllerRight.updateWorldMatrix( true, false );
 					controllerLeft.updateWorldMatrix( true, false );
 
 					_tempRightPos.setFromMatrixPosition( controllerRight.matrixWorld );
 					_tempLeftPos.setFromMatrixPosition( controllerLeft.matrixWorld );
-
-					weaponMountNode.position.copy( _tempRightPos );
 
 					_tempDir.set( 0, 0, - 1 ).transformDirection( controllerRight.matrixWorld ).normalize();
 
@@ -2243,19 +2384,22 @@
 
 					}
 
-					_tempHit.copy( _tempRightPos ).add( _tempDir );
+					const recoilOffset = firingAnimTimer > 0 ? - 0.025 : 0;
+					weaponMountNode.position.copy( _tempRightPos ).addScaledVector( _tempDir, 0.04 + recoilOffset );
+
+					_tempHit.copy( weaponMountNode.position ).add( _tempDir );
 					weaponMountNode.lookAt( _tempHit );
 
 					if ( activeWeaponMesh ) {
 
-						const baseScale = 0.0042 * weaponAdjust.scaleMult;
-						activeWeaponMesh.scale.setScalar( baseScale );
+						const baseScale = 0.0036;
+						activeWeaponMesh.scale.setScalar( baseScale * weaponAdjust.scaleMult );
 						activeWeaponMesh.position.set(
-							weaponAdjust.posX * 0.001,
-							weaponAdjust.posY * 0.001,
-							weaponAdjust.posZ * 0.001
+							0.015 + weaponAdjust.posX * 0.002,
+							- 0.012 + weaponAdjust.posY * 0.002,
+							0.04 + weaponAdjust.posZ * 0.002
 						);
-						// El cañón del arma está en +Z local; al rotar PI en Y apunta hacia -Z (hacia adelante)
+						// El cañón del arma apunta hacia +Z local; lookAt alinea -Z hacia el objetivo, así que giramos Y en PI
 						activeWeaponMesh.rotation.set(
 							weaponAdjust.rotX,
 							Math.PI + weaponAdjust.rotY,
@@ -2266,58 +2410,30 @@
 
 				} else if ( camera ) {
 
-					if ( weaponMountNode.parent !== camera ) {
-
-						camera.add( weaponMountNode );
-
-					}
+					weaponMountNode.parent !== camera && camera.add( weaponMountNode );
 					const recoilZ = firingAnimTimer > 0 ? 4 : 0;
 					const jumpDipY = isBigJumpActive ? - 2.2 : 0;
-					// Lado DERECHO de la pantalla (+X en espacio de cámara)
 					const aimShiftX = isAiming ? - 6.5 : 0;
 					const aimShiftY = isAiming ? 3.5 : 0;
 					weaponMountNode.position.set(
-						24 + aimShiftX + weaponAdjust.posX,
-						- 15 + jumpDipY + aimShiftY + weaponAdjust.posY,
+						22 + aimShiftX + weaponAdjust.posX,
+						- 16 + jumpDipY + aimShiftY + weaponAdjust.posY,
 						- 44 + recoilZ + weaponAdjust.posZ
 					);
-					weaponMountNode.rotation.set( 0, 0, 0 );
+					weaponMountNode.rotation.set(
+						0.03 + weaponAdjust.rotX,
+						Math.PI + weaponAdjust.rotY,
+						0 + weaponAdjust.rotZ
+					);
 
 					if ( activeWeaponMesh ) {
 
-						activeWeaponMesh.scale.setScalar( 0.35 * weaponAdjust.scaleMult );
 						activeWeaponMesh.position.set( 0, 0, 0 );
-						activeWeaponMesh.rotation.set(
-							0.03 + weaponAdjust.rotX,
-							Math.PI + weaponAdjust.rotY,
-							0 + weaponAdjust.rotZ
-						);
+						activeWeaponMesh.scale.setScalar( 0.35 * weaponAdjust.scaleMult );
 
 					}
 
 				}
-
-			}
-
-			function disposeGroupMesh( group ) {
-
-				if ( ! group ) return;
-				if ( group.parent ) group.parent.remove( group );
-				group.traverse( function ( child ) {
-
-					if ( child.isMesh ) {
-
-						if ( child.geometry ) child.geometry.dispose();
-						if ( child.material ) {
-
-							const mats = Array.isArray( child.material ) ? child.material : [ child.material ];
-							mats.forEach( m => m && m.dispose && m.dispose() );
-
-						}
-
-					}
-
-				} );
 
 			}
 
@@ -2333,23 +2449,7 @@
 
 				while ( weaponMountNode.children.length > 0 ) {
 
-					const oldChild = weaponMountNode.children[ 0 ];
-					weaponMountNode.remove( oldChild );
-					oldChild.traverse( function ( child ) {
-
-						if ( child.isMesh ) {
-
-							if ( child.geometry ) child.geometry.dispose();
-							if ( child.material ) {
-
-								const mats = Array.isArray( child.material ) ? child.material : [ child.material ];
-								mats.forEach( m => m && m.dispose && m.dispose() );
-
-							}
-
-						}
-
-					} );
+					weaponMountNode.remove( weaponMountNode.children[ 0 ] );
 
 				}
 				activeWeaponMesh = null;
@@ -2364,7 +2464,7 @@
 			}
 
 			// =========================================================================
-			// TIENDA DE ARMAS CON MONEDAS (SIN BLOQUEO AL CERRAR)
+			// TIENDA DE ARMAS CON MONEDAS (PC Y VR)
 			// =========================================================================
 			function renderWeaponShop() {
 
@@ -2431,6 +2531,7 @@
 								updateEquippedWeaponHUD();
 								attachWeaponToCharacter();
 								renderWeaponShop();
+								updateVRShopCanvas();
 
 							}
 
@@ -2450,6 +2551,7 @@
 
 				if ( ! gameStarted || gameOver ) return;
 				const nextOpen = Boolean( open );
+				if ( isShopOpen === nextOpen ) return;
 
 				isShopOpen = nextOpen;
 				keys.forward = false;
@@ -2467,35 +2569,36 @@
 					isPaused = false;
 					if ( pauseScreenEl ) pauseScreenEl.style.display = 'none';
 					renderWeaponShop();
-					if ( ! isInVRSession && weaponShopModalEl ) {
+					updateVRShopCanvas();
+					if ( isInVRSession ) {
 
-						weaponShopModalEl.style.display = 'flex';
+						if ( weaponShopModalEl ) weaponShopModalEl.style.display = 'none';
+						if ( vrShopMesh ) vrShopMesh.visible = true;
 
-					}
-					if ( ! isInVRSession && document.pointerLockElement && document.exitPointerLock ) {
+					} else {
 
-						suppressNextPointerLockPause = true;
-						document.exitPointerLock();
+						if ( weaponShopModalEl ) weaponShopModalEl.style.display = 'flex';
+						if ( vrShopMesh ) vrShopMesh.visible = false;
+						if ( document.pointerLockElement === renderer.domElement && document.exitPointerLock ) {
+
+							suppressNextPointerLockPause = true;
+							document.exitPointerLock();
+
+						}
 
 					}
 
 				} else {
 
-					isPaused = false;
-					if ( pauseScreenEl ) pauseScreenEl.style.display = 'none';
 					if ( weaponShopModalEl ) weaponShopModalEl.style.display = 'none';
+					if ( vrShopMesh ) vrShopMesh.visible = false;
 					clock.getDelta();
-
 					if ( ! isInVRSession && renderer && renderer.domElement ) {
 
 						renderer.domElement.focus();
-						if ( document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock ) {
+						if ( renderer.domElement.requestPointerLock ) {
 
-							try {
-
-								renderer.domElement.requestPointerLock();
-
-							} catch ( e ) {}
+							renderer.domElement.requestPointerLock();
 
 						}
 
@@ -2599,6 +2702,7 @@
 				updateSkillHUD();
 				updateBigJumpHUD();
 				updateVRHudCanvas();
+				updateVRShopCanvas();
 
 			}
 
@@ -2669,13 +2773,9 @@
 					if ( renderer && renderer.domElement ) {
 
 						renderer.domElement.focus();
-						if ( document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock ) {
+						if ( renderer.domElement.requestPointerLock ) {
 
-							try {
-
-								renderer.domElement.requestPointerLock();
-
-							} catch ( e ) {}
+							renderer.domElement.requestPointerLock();
 
 						}
 
@@ -2708,6 +2808,11 @@
 					weaponShopModalEl.style.display = 'none';
 
 				}
+				if ( vrShopMesh ) {
+
+					vrShopMesh.visible = false;
+
+				}
 
 				if ( bgSound && bgSound.buffer && ! bgSound.isPlaying ) {
 
@@ -2735,11 +2840,7 @@
 					renderer.domElement.focus();
 					if ( renderer.domElement.requestPointerLock ) {
 
-						try {
-
-							renderer.domElement.requestPointerLock();
-
-						} catch ( e ) {}
+						renderer.domElement.requestPointerLock();
 
 					}
 
@@ -2802,11 +2903,7 @@
 					}
 					if ( ! isInVRSession && renderer && renderer.domElement && renderer.domElement.requestPointerLock ) {
 
-						try {
-
-							renderer.domElement.requestPointerLock();
-
-						} catch ( e ) {}
+						renderer.domElement.requestPointerLock();
 
 					}
 
@@ -2817,6 +2914,22 @@
 			// =========================================================================
 			// MONEDAS Y BOTIQUINES
 			// =========================================================================
+			function disposeGroupMesh( group ) {
+
+				scene.remove( group );
+				group.traverse( function ( child ) {
+
+					if ( child.isMesh ) {
+
+						if ( child.geometry ) child.geometry.dispose();
+						if ( child.material ) child.material.dispose();
+
+					}
+
+				} );
+
+			}
+
 			function spawnCoinPickup( x, y, z ) {
 
 				const coinGroup = new THREE.Group();
@@ -4484,7 +4597,17 @@
 			// =========================================================================
 			function disposeProjectileMesh( mesh ) {
 
-				disposeGroupMesh( mesh );
+				scene.remove( mesh );
+				mesh.traverse( function ( child ) {
+
+					if ( child.isMesh ) {
+
+						if ( child.geometry ) child.geometry.dispose();
+						if ( child.material ) child.material.dispose();
+
+					}
+
+				} );
 
 			}
 
@@ -5069,8 +5192,11 @@
 
 				for ( let i = 0; i < enemies.length; i ++ ) {
 
-					if ( enemies[ i ].mixer ) enemies[ i ].mixer.stopAllAction();
-					if ( enemies[ i ].mesh ) disposeGroupMesh( enemies[ i ].mesh );
+					if ( enemies[ i ].mesh ) {
+
+						scene.remove( enemies[ i ].mesh );
+
+					}
 
 				}
 				enemies.length = 0;
@@ -5210,8 +5336,7 @@
 						e.deathTimer -= delta;
 						if ( e.deathTimer <= 0 ) {
 
-							if ( e.mixer ) e.mixer.stopAllAction();
-							disposeGroupMesh( e.mesh );
+							scene.remove( e.mesh );
 							enemies.splice( i, 1 );
 							removedAnyDying = true;
 
@@ -5451,8 +5576,7 @@
 				gameOver = false;
 				isPaused = false;
 				isShopOpen = false;
-				if ( weaponShopModalEl ) weaponShopModalEl.style.display = 'none';
-				if ( pauseScreenEl ) pauseScreenEl.style.display = 'none';
+				if ( vrShopMesh ) vrShopMesh.visible = false;
 				isRightMouseDown = false;
 				isLeftMouseDown = false;
 				isVRTriggerDown = false;
@@ -5512,6 +5636,7 @@
 				playerRig.add( camera );
 
 				createVRHudPanel();
+				createVRShopPanel();
 
 				const hemiLight = new THREE.HemisphereLight( 0xffe8c7, 0x75492b, 4.2 );
 				hemiLight.position.set( 0, 450, 0 );
@@ -5564,11 +5689,7 @@
 
 					if ( document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock ) {
 
-						try {
-
-							renderer.domElement.requestPointerLock();
-
-						} catch ( e ) {}
+						renderer.domElement.requestPointerLock();
 
 					}
 
@@ -6184,7 +6305,7 @@
 
 					if ( object ) {
 
-						disposeGroupMesh( object );
+						scene.remove( object );
 
 					}
 
