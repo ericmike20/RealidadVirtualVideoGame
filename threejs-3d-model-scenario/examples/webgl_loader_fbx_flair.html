@@ -1,0 +1,6229 @@
+<!DOCTYPE html>
+<html lang="es">
+	<head>
+		<title>War Desert VR</title>
+		<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23180f0a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23ff7a45' stroke-width='4'/%3E%3Cline x1='32' y1='6' x2='32' y2='20' stroke='%23ffd43b' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='32' y1='44' x2='32' y2='58' stroke='%23ffd43b' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='6' y1='32' x2='20' y2='32' stroke='%23ffd43b' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='44' y1='32' x2='58' y2='32' stroke='%23ffd43b' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23ff3b1f'/%3E%3C/svg%3E">
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<link type="text/css" rel="stylesheet" href="main.css">
+		<style>
+			#controls-hud {
+				position: fixed;
+				bottom: 16px;
+				left: 16px;
+				background: rgba(14, 10, 8, 0.72);
+				color: #fff;
+				padding: 12px 16px;
+				border-radius: 10px;
+				border: 1px solid rgba(255, 255, 255, 0.1);
+				font-family: sans-serif;
+				font-size: 13px;
+				line-height: 1.5;
+				z-index: 100;
+				pointer-events: none;
+			}
+			#controls-hud strong {
+				color: #ff6a3d;
+			}
+
+			#weapon-hotbar {
+				position: fixed;
+				bottom: 16px;
+				left: 50%;
+				transform: translateX(-50%);
+				display: flex;
+				gap: 10px;
+				padding: 8px 12px;
+				background: rgba(14, 10, 8, 0.84);
+				border: 1px solid rgba(255, 168, 52, 0.32);
+				border-radius: 12px;
+				font-family: sans-serif;
+				z-index: 130;
+				pointer-events: none;
+				box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+			}
+			.hotbar-slot {
+				position: relative;
+				min-width: 112px;
+				padding: 8px 10px;
+				border-radius: 8px;
+				background: rgba(255, 255, 255, 0.04);
+				border: 1px solid rgba(255, 255, 255, 0.12);
+				color: rgba(255, 255, 255, 0.42);
+				display: flex;
+				flex-direction: column;
+				gap: 3px;
+				transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+			}
+			.hotbar-slot.owned {
+				color: #f4e7dc;
+				background: rgba(255, 255, 255, 0.08);
+				border-color: rgba(255, 255, 255, 0.24);
+			}
+			.hotbar-slot.equipped {
+				color: #fff;
+				background: linear-gradient(180deg, rgba(255, 122, 69, 0.26), rgba(255, 143, 36, 0.14));
+				border-color: #ff8c3b;
+				box-shadow: 0 0 14px rgba(255, 140, 59, 0.32);
+				transform: translateY(-2px);
+			}
+			.hotbar-key {
+				font-size: 11px;
+				font-weight: bold;
+				color: #ffd43b;
+				letter-spacing: 0.4px;
+			}
+			.hotbar-slot:not(.owned) .hotbar-key {
+				color: rgba(255, 212, 59, 0.35);
+			}
+			.hotbar-name {
+				font-size: 12px;
+				font-weight: bold;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.hotbar-tag {
+				font-size: 10.5px;
+				opacity: 0.85;
+			}
+
+			#combat-hud {
+				position: fixed;
+				top: 16px;
+				left: 16px;
+				background: rgba(14, 10, 8, 0.82);
+				color: #fff;
+				padding: 14px 16px;
+				border-radius: 10px;
+				border: 1px solid rgba(255, 138, 66, 0.25);
+				font-family: sans-serif;
+				font-size: 13px;
+				min-width: 300px;
+				z-index: 120;
+				pointer-events: none;
+				box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+			}
+			.hud-top-stats {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				margin-bottom: 8px;
+				font-size: 13.5px;
+			}
+			.coin-badge {
+				color: #ffd43b;
+				font-weight: bold;
+			}
+			.round-badge {
+				color: #70d6ff;
+				font-weight: bold;
+			}
+			.hud-meta-row {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				margin-bottom: 10px;
+				font-size: 12.5px;
+				color: #f4e7dc;
+				gap: 10px;
+			}
+			.equipped-weapon-label {
+				color: #ffb36b;
+				font-weight: bold;
+			}
+			.bar-header {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				font-size: 12.5px;
+				margin-bottom: 4px;
+			}
+			.bar-outer {
+				width: 100%;
+				height: 12px;
+				background: rgba(255, 255, 255, 0.14);
+				border-radius: 999px;
+				overflow: hidden;
+				margin-bottom: 10px;
+				border: 1px solid rgba(255, 255, 255, 0.08);
+			}
+			#player-hp-fill {
+				width: 100%;
+				height: 100%;
+				background: linear-gradient(90deg, #ff3b1f, #ff8c24);
+				transition: width 0.14s ease;
+			}
+			#q-skill-fill {
+				width: 100%;
+				height: 100%;
+				background: linear-gradient(90deg, #22e559, #6ef59b);
+				transition: width 0.08s linear, background 0.15s ease;
+			}
+			#q-skill-fill.cooldown {
+				background: linear-gradient(90deg, #e07a16, #ffb84d);
+			}
+			#q-skill-fill.active {
+				background: linear-gradient(90deg, #279af1, #70d6ff);
+			}
+			.skill-ready {
+				color: #6ef59b;
+				font-weight: bold;
+			}
+			.skill-cooldown {
+				color: #ffb84d;
+				font-weight: bold;
+			}
+			.skill-active {
+				color: #70d6ff;
+				font-weight: bold;
+			}
+			.aim-badge {
+				margin-top: 2px;
+				padding: 4px 8px;
+				border-radius: 6px;
+				background: rgba(110, 245, 155, 0.14);
+				border: 1px solid rgba(110, 245, 155, 0.35);
+				font-size: 11.5px;
+				color: #8affb2;
+				display: none;
+				text-align: center;
+				font-weight: bold;
+			}
+			.big-jump-badge {
+				margin-top: 4px;
+				padding: 4px 8px;
+				border-radius: 6px;
+				background: rgba(112, 214, 255, 0.16);
+				border: 1px solid rgba(112, 214, 255, 0.45);
+				font-size: 11.5px;
+				color: #70d6ff;
+				display: none;
+				text-align: center;
+				font-weight: bold;
+			}
+			.shop-hint-badge {
+				margin-top: 6px;
+				font-size: 11.5px;
+				color: #ffd43b;
+				text-align: center;
+				opacity: 0.92;
+			}
+
+			#weapon-shop-modal {
+				position: fixed;
+				inset: 0;
+				background: rgba(8, 6, 5, 0.76);
+				backdrop-filter: blur(3px);
+				display: none;
+				align-items: center;
+				justify-content: center;
+				z-index: 460;
+				font-family: sans-serif;
+				color: #fff;
+			}
+			.shop-card {
+				background: rgba(22, 14, 10, 0.97);
+				border: 1px solid rgba(255, 168, 52, 0.55);
+				border-radius: 14px;
+				padding: 24px 28px;
+				max-width: 700px;
+				width: 92%;
+				max-height: 85vh;
+				overflow-y: auto;
+				box-shadow: 0 22px 55px rgba(0, 0, 0, 0.75);
+			}
+			.shop-top {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				margin-bottom: 6px;
+			}
+			.shop-top h2 {
+				margin: 0;
+				font-size: 24px;
+				color: #ff8c3b;
+			}
+			.shop-balance {
+				background: rgba(255, 212, 59, 0.14);
+				border: 1px solid rgba(255, 212, 59, 0.45);
+				color: #ffd43b;
+				padding: 6px 12px;
+				border-radius: 999px;
+				font-weight: bold;
+				font-size: 14px;
+			}
+			.shop-subtitle {
+				margin: 0 0 18px 0;
+				font-size: 13px;
+				color: #d9c2b0;
+			}
+			.weapon-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+				gap: 14px;
+				margin-bottom: 18px;
+			}
+			.weapon-item {
+				background: rgba(255, 255, 255, 0.04);
+				border: 1px solid rgba(255, 255, 255, 0.14);
+				border-radius: 10px;
+				padding: 14px 16px;
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+				gap: 10px;
+			}
+			.weapon-item.equipped {
+				border-color: #6ef59b;
+				background: rgba(110, 245, 155, 0.08);
+			}
+			.weapon-name {
+				font-size: 16px;
+				font-weight: bold;
+				color: #fff;
+				margin-bottom: 4px;
+			}
+			.weapon-desc {
+				font-size: 12.5px;
+				color: #d8c2b2;
+				margin-bottom: 8px;
+				line-height: 1.4;
+			}
+			.weapon-stats {
+				font-size: 12px;
+				color: #ffd180;
+				line-height: 1.45;
+			}
+			.weapon-btn {
+				width: 100%;
+				border: none;
+				border-radius: 7px;
+				padding: 10px 14px;
+				font-size: 13px;
+				font-weight: bold;
+				cursor: pointer;
+				transition: filter 0.12s ease, transform 0.12s ease;
+			}
+			.weapon-btn:hover:not(:disabled) {
+				filter: brightness(1.08);
+				transform: translateY(-1px);
+			}
+			.weapon-btn.buy {
+				background: linear-gradient(135deg, #ff7b00, #ffd43b);
+				color: #1a1006;
+			}
+			.weapon-btn.buy:disabled {
+				background: rgba(255, 255, 255, 0.12);
+				color: rgba(255, 255, 255, 0.45);
+				cursor: not-allowed;
+			}
+			.weapon-btn.equip {
+				background: linear-gradient(135deg, #279af1, #70d6ff);
+				color: #07131d;
+			}
+			.weapon-btn.equipped-btn {
+				background: rgba(110, 245, 155, 0.22);
+				color: #8affb2;
+				border: 1px solid rgba(110, 245, 155, 0.45);
+				cursor: default;
+			}
+
+			#game-banner {
+				position: fixed;
+				top: 38%;
+				left: 50%;
+				transform: translate(-50%, -50%);
+				background: rgba(15, 10, 8, 0.9);
+				color: #fff;
+				padding: 20px 28px;
+				border-radius: 10px;
+				border: 1px solid rgba(255, 106, 61, 0.6);
+				font-family: sans-serif;
+				text-align: center;
+				z-index: 200;
+				display: none;
+				pointer-events: none;
+			}
+			#game-banner h2 {
+				margin: 0 0 8px 0;
+				color: #ff6a3d;
+				font-size: 24px;
+			}
+			#game-banner p {
+				margin: 0;
+				font-size: 14px;
+				line-height: 1.45;
+			}
+
+			#pause-screen {
+				position: fixed;
+				inset: 0;
+				background: rgba(8, 6, 5, 0.72);
+				backdrop-filter: blur(3px);
+				display: none;
+				align-items: center;
+				justify-content: center;
+				z-index: 450;
+				font-family: sans-serif;
+				color: #fff;
+			}
+			.pause-card {
+				background: rgba(24, 15, 10, 0.96);
+				border: 1px solid rgba(255, 122, 69, 0.6);
+				border-radius: 14px;
+				padding: 28px 34px;
+				max-width: 390px;
+				width: 90%;
+				text-align: center;
+				box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+			}
+			.pause-card h2 {
+				margin: 0 0 8px 0;
+				font-size: 26px;
+				color: #ff7a45;
+			}
+			.pause-card p {
+				margin: 0 0 22px 0;
+				font-size: 13.5px;
+				color: #dfc6b2;
+			}
+			.pause-actions {
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+			.menu-btn {
+				background: linear-gradient(135deg, #ff5722, #ff8f24);
+				color: #fff;
+				border: none;
+				border-radius: 8px;
+				padding: 12px 24px;
+				font-size: 15px;
+				font-weight: bold;
+				cursor: pointer;
+				letter-spacing: 0.5px;
+				box-shadow: 0 6px 18px rgba(255, 87, 34, 0.35);
+				transition: transform 0.12s ease, filter 0.12s ease;
+			}
+			.menu-btn:hover {
+				transform: translateY(-1px);
+				filter: brightness(1.08);
+			}
+			.menu-btn.secondary {
+				background: rgba(255, 255, 255, 0.1);
+				box-shadow: none;
+				border: 1px solid rgba(255, 255, 255, 0.22);
+			}
+			.menu-btn.vr-btn {
+				background: linear-gradient(135deg, #0284c7, #38bdf8);
+				color: #06131c;
+				box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+			}
+			.start-actions {
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+
+			#start-screen {
+				position: fixed;
+				inset: 0;
+				background: radial-gradient(circle at center, rgba(28, 17, 11, 0.82), rgba(10, 6, 4, 0.94));
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				z-index: 500;
+				font-family: sans-serif;
+				color: #fff;
+			}
+			.start-card {
+				background: rgba(24, 15, 10, 0.94);
+				border: 1px solid rgba(255, 106, 61, 0.55);
+				border-radius: 14px;
+				padding: 32px 38px;
+				max-width: 500px;
+				width: 90%;
+				text-align: center;
+				box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+			}
+			.start-card h1 {
+				margin: 0 0 8px 0;
+				font-size: 30px;
+				color: #ff7a45;
+				letter-spacing: 0.5px;
+			}
+			.start-card p {
+				margin: 0 0 18px 0;
+				color: #e2cbb8;
+				font-size: 14px;
+				line-height: 1.5;
+			}
+			.start-tips {
+				text-align: left;
+				background: rgba(255, 255, 255, 0.05);
+				border-radius: 8px;
+				padding: 12px 16px;
+				margin-bottom: 20px;
+				font-size: 12.8px;
+				line-height: 1.65;
+				color: #f3e6dc;
+			}
+			.start-tips strong {
+				color: #ff8c42;
+			}
+			.vr-status-note {
+				margin-top: 8px;
+				font-size: 12px;
+				color: #93c5fd;
+				min-height: 16px;
+			}
+
+			#crosshair {
+				position: fixed;
+				top: 50%;
+				left: 50%;
+				width: 24px;
+				height: 24px;
+				transform: translate(-50%, -50%);
+				pointer-events: none;
+				z-index: 150;
+				opacity: 0.85;
+				transition: transform 0.1s ease, opacity 0.1s ease;
+			}
+			#crosshair::before,
+			#crosshair::after {
+				content: '';
+				position: absolute;
+				background: rgba(255, 255, 255, 0.9);
+				box-shadow: 0 0 3px rgba(0, 0, 0, 0.85);
+			}
+			#crosshair::before {
+				top: 50%;
+				left: 0;
+				right: 0;
+				height: 2px;
+				transform: translateY(-50%);
+				clip-path: polygon(0% 0%, 35% 0%, 35% 100%, 0% 100%, 65% 0%, 100% 0%, 100% 100%, 65% 100%);
+			}
+			#crosshair::after {
+				left: 50%;
+				top: 0;
+				bottom: 0;
+				width: 2px;
+				transform: translateX(-50%);
+				clip-path: polygon(0% 0%, 100% 0%, 100% 35%, 0% 35%, 0% 65%, 100% 65%, 100% 100%, 0% 100%);
+			}
+			#crosshair-dot {
+				position: absolute;
+				top: 50%;
+				left: 50%;
+				width: 4px;
+				height: 4px;
+				border-radius: 50%;
+				background: #ff6a3d;
+				box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+				transform: translate(-50%, -50%);
+			}
+			#crosshair.aiming {
+				transform: translate(-50%, -50%) scale(0.85);
+				opacity: 1;
+			}
+			#crosshair.aiming #crosshair-dot {
+				background: #6ef59b;
+				width: 5px;
+				height: 5px;
+			}
+			#crosshair.firing {
+				transform: translate(-50%, -50%) scale(1.25);
+				opacity: 1;
+			}
+			#crosshair.firing #crosshair-dot {
+				background: #ff2a00;
+				transform: translate(-50%, -50%) scale(1.35);
+			}
+		</style>
+	</head>
+
+	<body>
+		<div id="start-screen">
+			<div class="start-card">
+				<h1>ARENA DEL DESIERTO VR</h1>
+				<p>Sobrevive en 1.ª persona a oleadas crecientes en el cañón y la meseta elevada.</p>
+				<div class="start-tips">
+					<div>• <strong>VR (Quest 3):</strong> Joy. Izq. moverse | Joy. Der. girar suave | Gatillo Der. disparar | Acerca mano Izq. para <strong>estabilidad</strong>.</div>
+					<div>• <strong>Botones VR:</strong> <strong>A</strong> saltar (<strong>Grip + A</strong> salto largo + marometa) | <strong>B</strong> Hurricane Kick | <strong>X</strong> tienda | <strong>Y</strong> cambiar arma.</div>
+					<div>• <strong>PC:</strong> <strong>WASD</strong> moverse | <strong>Mouse</strong> mirar | <strong>Clic izq./der. o F</strong> disparar | <strong>Shift+Espacio</strong> salto largo | <strong>1-4</strong> armas | <strong>B</strong> tienda | <strong>Q</strong> poder.</div>
+				</div>
+				<div class="start-actions">
+					<button id="vr-enter-btn" class="menu-btn vr-btn" type="button">ENTRAR EN REALIDAD VIRTUAL (VR)</button>
+					<button id="start-btn" class="menu-btn" type="button">INICIAR EN PANTALLA</button>
+				</div>
+				<div id="vr-status-note" class="vr-status-note"></div>
+			</div>
+		</div>
+
+		<div id="pause-screen">
+			<div class="pause-card">
+				<h2>JUEGO EN PAUSA</h2>
+				<p>Presiona <strong>ESC</strong> o haz clic en Continuar para volver a la arena.</p>
+				<div class="pause-actions">
+					<button id="resume-btn" class="menu-btn" type="button">CONTINUAR</button>
+					<button id="open-shop-pause-btn" class="menu-btn secondary" type="button">TIENDA DE ARMAS [B]</button>
+					<button id="restart-pause-btn" class="menu-btn secondary" type="button">REINICIAR PARTIDA</button>
+				</div>
+			</div>
+		</div>
+
+		<div id="weapon-shop-modal">
+			<div class="shop-card">
+				<div class="shop-top">
+					<h2>ARSENAL / TIENDA DE ARMAS</h2>
+					<div class="shop-balance">MONEDAS: <span id="shop-coins-text">0</span></div>
+				</div>
+				<p class="shop-subtitle">Compra armas con las monedas de los enemigos eliminados y cámbialas con las teclas <strong>1–4</strong> o <strong>Y</strong> en VR.</p>
+				<div id="weapon-grid" class="weapon-grid"></div>
+				<button id="close-shop-btn" class="menu-btn secondary" type="button" style="width: 100%;">CERRAR TIENDA [B / ESC]</button>
+			</div>
+		</div>
+
+		<div id="info">
+			<a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> - WebXR First-Person Shooter<br />
+			Character and animation from <a href="https://www.mixamo.com/" target="_blank" rel="noopener">Mixamo</a>
+		</div>
+
+		<div id="combat-hud">
+			<div class="hud-top-stats">
+				<span class="round-badge">RONDA <span id="round-text">1</span></span>
+				<span class="coin-badge">MONEDAS: <span id="coins-text">0</span></span>
+			</div>
+			<div class="hud-meta-row">
+				<span><strong>Enemigos:</strong> <span id="enemy-count-text">0</span></span>
+				<span><strong>Arma:</strong> <span id="equipped-weapon-text" class="equipped-weapon-label">Rifle Inicial</span></span>
+			</div>
+
+			<div class="bar-header">
+				<strong>VIDA [HP]</strong>
+				<span id="hp-text">100 / 100</span>
+			</div>
+			<div class="bar-outer"><div id="player-hp-fill"></div></div>
+
+			<div class="bar-header">
+				<strong>HURRICANE KICK [Q / B]</strong>
+				<span id="q-skill-status" class="skill-ready">LISTA</span>
+			</div>
+			<div class="bar-outer"><div id="q-skill-fill"></div></div>
+
+			<div id="aim-status" class="aim-badge">APUNTANDO EN 1RA PERSONA</div>
+			<div id="big-jump-status" class="big-jump-badge">SALTO LARGO + MAROMETA</div>
+			<div class="shop-hint-badge">Teclas <strong>[1-4]</strong> arma | <strong>[Shift+Espacio]</strong> salto largo | <strong>[B / X]</strong> tienda</div>
+		</div>
+
+		<div id="weapon-hotbar" aria-label="Barra de armas"></div>
+
+		<div id="game-banner">
+			<h2 id="banner-title">DERROTADO</h2>
+			<p id="banner-sub">Presiona <strong>R</strong> (o <strong>Y</strong> en VR) para reiniciar desde la Ronda 1</p>
+		</div>
+
+		<div id="crosshair" aria-hidden="true">
+			<div id="crosshair-dot"></div>
+		</div>
+
+		<div id="controls-hud">
+			<div><strong>1.ª Persona:</strong> <strong>WASD</strong> moverse | <strong>Mouse</strong> mirar | <strong>Clic / F</strong> disparar | <strong>Shift+Espacio</strong> salto largo | <strong>1-4</strong> arma | <strong>B</strong> tienda</div>
+			<div><strong>VR Quest 3:</strong> <strong>Joy. Izq.</strong> mover | <strong>Joy. Der.</strong> girar suave | <strong>Gatillo Der.</strong> disparar | <strong>Mano Izq. cerca</strong> = estabilidad</div>
+			<div><strong>Acciones VR:</strong> <strong>A</strong> saltar (<strong>Grip+A</strong> salto largo) | <strong>B</strong> Hurricane Kick | <strong>X</strong> tienda | <strong>Y</strong> cambiar arma</div>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.module.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three';
+
+			import Stats from 'three/addons/libs/stats.module.js';
+			import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+			import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+			import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
+			import { VRButton } from 'three/addons/webxr/VRButton.js';
+
+			const manager = new THREE.LoadingManager();
+
+			let camera, scene, renderer, stats, object, loader, guiMorphsFolder, guiAnimController;
+			let playerRig;
+			let mixer;
+			let actions = {};
+			let activeAction;
+			let currentAnimName = 'Idle';
+			let pendingAnimation = null;
+
+			// Modelo FBX real para brazos/cuerpo en 1.ª persona (PC y VR)
+			const FP_PC_FORWARD_OFFSET = 6;
+			const FP_BODY_FORWARD_OFFSET = 26;
+			const FP_BODY_Y_OFFSET = -22;
+
+			const fpBodyAdjust = {
+				visible: true,
+				armPitchSign: -1,
+				armReach: 1.0,
+				forwardOffset: FP_BODY_FORWARD_OFFSET,
+				yOffset: FP_BODY_Y_OFFSET
+			};
+
+			let fpFbxGroup = null;
+			let fpFbxModel = null;
+			let fpFbxMixer = null;
+			let fpFbxActions = {};
+			let fpFbxActiveAction = null;
+			let fpFbxAnimKey = '';
+			let fpRightShoulderBone = null;
+			let fpRightForeArmBone = null;
+			let fpLeftShoulderBone = null;
+			let fpLeftForeArmBone = null;
+
+			// Efecto visual mejorado de Hurricane Kick (anillos, vórtice y ráfagas orbitales)
+			let hurricaneAuraGroup = null;
+			let hurricaneRingMesh = null;
+			let hurricaneOuterRingMesh = null;
+			let hurricaneVortexMesh = null;
+			let hurricaneSparkMeshes = [];
+
+			// WebXR / Meta Quest 3
+			let isInVRSession = false;
+			let controllerRight = null;
+			let controllerLeft = null;
+			let controllerGripRight = null;
+			let controllerGripLeft = null;
+			let vrAimLine = null;
+			let vrAimDot = null;
+			let vrHudCanvas = null;
+			let vrHudTexture = null;
+			let vrHudMesh = null;
+			let isVRTriggerDown = false;
+			let isVRGripRightDown = false;
+			let twoHandStabilityFactor = 0;
+
+			const vrPrevButtons = {
+				rightA: false,
+				rightB: false,
+				leftX: false,
+				leftY: false
+			};
+
+			const _tempOrigin = new THREE.Vector3();
+			const _tempDir = new THREE.Vector3();
+			const _tempLeftPos = new THREE.Vector3();
+			const _tempRightPos = new THREE.Vector3();
+			const _tempToLeft = new THREE.Vector3();
+			const _tempBox = new THREE.Box3();
+			const _tempMin = new THREE.Vector3();
+			const _tempMax = new THREE.Vector3();
+			const _tempSphere = new THREE.Sphere();
+			const _tempCenter = new THREE.Vector3();
+			const _tempHit = new THREE.Vector3();
+			const _tempEuler = new THREE.Euler( 0, 0, 0, 'YXZ' );
+			const _raycaster = new THREE.Raycaster();
+			const _centerNDC = new THREE.Vector2( 0, 0 );
+
+			const startScreenEl = document.getElementById( 'start-screen' );
+			const startBtnEl = document.getElementById( 'start-btn' );
+			const vrEnterBtnEl = document.getElementById( 'vr-enter-btn' );
+			const vrStatusNoteEl = document.getElementById( 'vr-status-note' );
+			const pauseScreenEl = document.getElementById( 'pause-screen' );
+			const resumeBtnEl = document.getElementById( 'resume-btn' );
+			const openShopPauseBtnEl = document.getElementById( 'open-shop-pause-btn' );
+			const restartPauseBtnEl = document.getElementById( 'restart-pause-btn' );
+			const weaponShopModalEl = document.getElementById( 'weapon-shop-modal' );
+			const weaponGridEl = document.getElementById( 'weapon-grid' );
+			const shopCoinsTextEl = document.getElementById( 'shop-coins-text' );
+			const closeShopBtnEl = document.getElementById( 'close-shop-btn' );
+			const equippedWeaponTextEl = document.getElementById( 'equipped-weapon-text' );
+			const weaponHotbarEl = document.getElementById( 'weapon-hotbar' );
+			const crosshairEl = document.getElementById( 'crosshair' );
+			const aimStatusEl = document.getElementById( 'aim-status' );
+			const bigJumpStatusEl = document.getElementById( 'big-jump-status' );
+			const roundTextEl = document.getElementById( 'round-text' );
+			const coinsTextEl = document.getElementById( 'coins-text' );
+			const hpTextEl = document.getElementById( 'hp-text' );
+			const hpFillEl = document.getElementById( 'player-hp-fill' );
+			const qSkillFillEl = document.getElementById( 'q-skill-fill' );
+			const enemyCountEl = document.getElementById( 'enemy-count-text' );
+			const qSkillStatusEl = document.getElementById( 'q-skill-status' );
+			const bannerEl = document.getElementById( 'game-banner' );
+			const bannerTitleEl = document.getElementById( 'banner-title' );
+			const bannerSubEl = document.getElementById( 'banner-sub' );
+
+			const ANIM_FOLDER = 'models/fbx/';
+			const REST_ANIM = 'Idle';
+			const RUN_SPEED = 355;
+			const BACKPEDAL_SPEED = 245;
+			const AIM_RUN_SPEED = 255;
+			const AIM_STRAFE_SPEED = 235;
+			const BIG_JUMP_FORWARD_SPEED = 410;
+			const VR_SMOOTH_TURN_SPEED = 2.15;
+			const MAP_BOUNDARY_RADIUS = 2050;
+
+			// Física y colisiones del jugador (1.ª persona)
+			const PLAYER_RADIUS = 26;
+			const PLAYER_HEIGHT = 175;
+			const EYE_HEIGHT = 160;
+			const STEP_CLIMB_HEIGHT = 36;
+			const GRAVITY = 740;
+			const JUMP_IMPULSE = 405;
+			const BIG_JUMP_IMPULSE = 530;
+			const JUMP_TAKEOFF_DELAY = 0.14;
+			const MESA_TOP_Y = 240;
+
+			let verticalVelocity = 0;
+			let isGrounded = true;
+			let pendingJumpTimer = 0;
+			let pendingJumpImpulse = 0;
+			let isBigJumpActive = false;
+			let bigJumpBoostSpeed = 0;
+			let bigJumpDirX = 0;
+			let bigJumpDirZ = 0;
+			let bigJumpFlipProgress = 0;
+			let bigJumpFlipDuration = 0.72;
+			let bigJumpFeedbackTimer = 0;
+
+			// Apuntado y disparo
+			let isRightMouseDown = false;
+			let isLeftMouseDown = false;
+			let isAiming = false;
+			let currentCameraFov = 55;
+
+			// Estado general de partida, pausa, tienda, rondas, monedas y botiquines
+			const PLAYER_MAX_HP = 100;
+			const BASE_ROUND_ENEMY_COUNT = 5;
+			const ROUND_ENEMY_INCREMENT = 2;
+			const ROUND_HP_STEP = 0.25;
+			let gameStarted = false;
+			let isPaused = false;
+			let isShopOpen = false;
+			let suppressNextPointerLockPause = false;
+			let currentRound = 1;
+			let nextRoundTimer = 0;
+			let playerCoins = 0;
+
+			let playerHp = PLAYER_MAX_HP;
+			let playerInvulnTimer = 0;
+			let playerShotCooldown = 0;
+			let firingAnimTimer = 0;
+			let playerDying = false;
+			let gameOver = false;
+			let deathTimeoutId = null;
+
+			const HURRICANE_COOLDOWN = 2.6;
+			const HURRICANE_DURATION = 0.92;
+			const HURRICANE_FORWARD_SPEED = 265;
+			const HURRICANE_DAMAGE = 50;
+			const HURRICANE_RADIUS = 145;
+			let hurricaneCooldownTimer = 0;
+			let hurricaneActiveTimer = 0;
+			let isHurricaneActive = false;
+			let hurricaneTickTimer = 0;
+
+			// Coleccionables
+			const coinPickups = [];
+			const healthPickups = [];
+			const HEALTH_SPAWN_INTERVAL = 34.0;
+			const HEALTH_HEAL_AMOUNT = 25;
+			const MAX_ACTIVE_HEALTH_PICKUPS = 2;
+			let healthSpawnTimer = 18.0;
+
+			let bgSound = null;
+
+			// Enemigos y proyectiles
+			const enemies = [];
+			const projectiles = [];
+			const enemyClips = {
+				run: null,
+				punch: null,
+				jumpAttack: null,
+				shootArrow: null,
+				death: null,
+				idle: null,
+				bigJump: null,
+				hurricaneKick: null
+			};
+			let meleeBaseModel = null;
+			let rangedBaseModel = null;
+			let enemyAssetsReady = false;
+
+			// Montaje de arma 3D
+			let weaponMountNode = null;
+			let activeWeaponMesh = null;
+
+			const weaponAdjust = {
+				posX: 0,
+				posY: 0,
+				posZ: 0,
+				rotX: 0,
+				rotY: 0,
+				rotZ: 0,
+				scaleMult: 1.0
+			};
+
+			const weaponCatalog = [
+				{
+					slotKey: '1',
+					id: 'starter_rifle',
+					name: 'Rifle Inicial',
+					desc: 'Fusil clásico de madera y acero con cañón estriado y mira abierta.',
+					price: 0,
+					damage: 34,
+					aimBonusDamage: 8,
+					cooldown: 0.25,
+					aimCooldown: 0.19,
+					bulletSpeed: 1520,
+					aimBulletSpeed: 1850,
+					pellets: 1,
+					spread: 0.008,
+					color: 0xffe066,
+					aimColor: 0x8affb2
+				},
+				{
+					slotKey: '2',
+					id: 'tactical_carbine',
+					name: 'Carabina Táctica',
+					desc: 'Diseño compacto con guardamanos ventilado, mira holográfica y cargador extendido.',
+					price: 5,
+					damage: 46,
+					aimBonusDamage: 12,
+					cooldown: 0.17,
+					aimCooldown: 0.13,
+					bulletSpeed: 1740,
+					aimBulletSpeed: 2080,
+					pellets: 1,
+					spread: 0.011,
+					color: 0xff9f1c,
+					aimColor: 0x70d6ff
+				},
+				{
+					slotKey: '3',
+					id: 'desert_shotgun',
+					name: 'Escopeta del Cañón',
+					desc: 'Doble cañón recortado y guardamanos estriado para ráfagas de dispersión.',
+					price: 10,
+					damage: 32,
+					aimBonusDamage: 8,
+					cooldown: 0.38,
+					aimCooldown: 0.30,
+					bulletSpeed: 1440,
+					aimBulletSpeed: 1680,
+					pellets: 3,
+					spread: 0.075,
+					color: 0xff595e,
+					aimColor: 0xffca3a
+				},
+				{
+					slotKey: '4',
+					id: 'plasma_mk4',
+					name: 'Rifle Pesado MK-IV',
+					desc: 'Chasis angular pesado con rieles energéticos y núcleo de plasma azul.',
+					price: 16,
+					damage: 74,
+					aimBonusDamage: 20,
+					cooldown: 0.18,
+					aimCooldown: 0.14,
+					bulletSpeed: 1980,
+					aimBulletSpeed: 2350,
+					pellets: 1,
+					spread: 0.002,
+					color: 0x38bdf8,
+					aimColor: 0x4ade80
+				}
+			];
+
+			let ownedWeaponIds = new Set( [ 'starter_rifle' ] );
+			let equippedWeaponId = 'starter_rifle';
+
+			const worldColliders = [];
+
+			// Cámara 1.ª persona (PC)
+			const NORMAL_FOV = 55;
+			const AIM_FOV = 42;
+			const BIG_JUMP_FOV_BOOST = 6;
+			const MOUSE_SENSITIVITY = 0.0021;
+			const AIM_MOUSE_SENSITIVITY = 0.00135;
+			const MIN_PITCH = - 1.35;
+			const MAX_PITCH = 1.35;
+			const MAX_FRAME_MOUSE_DELTA = 140;
+
+			let cameraYaw = 0;
+			let cameraPitch = 0.04;
+			let targetCameraYaw = 0;
+			let targetCameraPitch = 0.04;
+			let isPointerLocked = false;
+
+			const keys = {
+				forward: false,
+				backward: false,
+				left: false,
+				right: false,
+				fireKey: false,
+				shift: false
+			};
+
+			const clock = new THREE.Clock();
+
+			const params = {
+				asset: 'Idle',
+				animation: REST_ANIM
+			};
+
+			const assets = [ 'Idle' ];
+
+			const animationFiles = [
+				'Idle',
+				'Hurricane Kick',
+				'Big Jump',
+				'Jump',
+				'Run Forward',
+				'Firing Rifle',
+				'Falling Forward Death'
+			];
+
+			try {
+				init();
+			} catch ( err ) {
+				console.error( 'Error al inicializar la escena:', err );
+			}
+
+			// =========================================================================
+			// MODELO FBX REAL PARA BRAZOS / CUERPO EN 1.ª PERSONA (PC Y VR)
+			// =========================================================================
+			function findBoneByKeywords( root, keywords ) {
+
+				let found = null;
+				root.traverse( function ( node ) {
+
+					if ( found ) return;
+					const n = ( node.name || '' ).toLowerCase();
+					for ( let i = 0; i < keywords.length; i ++ ) {
+
+						if ( n.includes( keywords[ i ] ) ) {
+
+							found = node;
+							return;
+
+						}
+
+					}
+
+				} );
+				return found;
+
+			}
+
+			function hideHeadMeshesForFirstPerson( model ) {
+
+				const headKeywords = [ 'head', 'eye', 'teeth', 'tooth', 'hair', 'eyebrow', 'eyelash', 'tongue', 'jaw' ];
+				model.traverse( function ( child ) {
+
+					if ( child.isMesh ) {
+
+						const meshName = ( child.name || '' ).toLowerCase();
+						const isHeadPart = headKeywords.some( kw => meshName.includes( kw ) );
+						if ( isHeadPart ) {
+
+							child.visible = false;
+
+						} else {
+
+							child.castShadow = true;
+							child.receiveShadow = true;
+
+						}
+
+					}
+
+				} );
+
+			}
+
+			function setupFirstPersonFBXFromSource( sourceGroup ) {
+
+				if ( ! camera || ! sourceGroup ) return;
+
+				if ( ! fpFbxGroup ) {
+
+					fpFbxGroup = new THREE.Group();
+					fpFbxGroup.name = 'FirstPersonFBXBodyGroup';
+					camera.add( fpFbxGroup );
+
+				}
+
+				if ( fpFbxModel ) {
+
+					fpFbxGroup.remove( fpFbxModel );
+					fpFbxModel = null;
+
+				}
+
+				fpFbxModel = SkeletonUtils.clone( sourceGroup );
+				prepareOriginalFBXMaterials( fpFbxModel );
+				hideHeadMeshesForFirstPerson( fpFbxModel );
+
+				// En el rig de Mixamo el personaje mira hacia +Z local; lo rotamos para alinearlo con -Z (vista de cámara)
+				fpFbxModel.rotation.set( 0, Math.PI, 0 );
+				fpFbxModel.position.set( 0, - 148, - 28 );
+				fpFbxGroup.add( fpFbxModel );
+
+				fpFbxMixer = new THREE.AnimationMixer( fpFbxModel );
+				fpFbxActions = {};
+				fpFbxActiveAction = null;
+				fpFbxAnimKey = '';
+
+				if ( sourceGroup.animations && sourceGroup.animations.length > 0 ) {
+
+					const idleClip = sourceGroup.animations[ 0 ].clone();
+					idleClip.name = 'fp_idle';
+					lockHipsRootMotion( idleClip );
+					fpFbxActions.idle = fpFbxMixer.clipAction( idleClip );
+
+				}
+
+				if ( enemyClips.run ) {
+
+					const runClip = enemyClips.run.clone();
+					runClip.name = 'fp_run';
+					lockHipsRootMotion( runClip );
+					fpFbxActions.run = fpFbxMixer.clipAction( runClip );
+
+				}
+
+				if ( enemyClips.hurricaneKick ) {
+
+					const hkClip = enemyClips.hurricaneKick.clone();
+					hkClip.name = 'fp_hurricane';
+					lockHipsRootMotion( hkClip );
+					fpFbxActions.hurricane = fpFbxMixer.clipAction( hkClip );
+
+				}
+
+				if ( enemyClips.bigJump || enemyClips.jump ) {
+
+					const jClip = ( enemyClips.bigJump || enemyClips.jump ).clone();
+					jClip.name = 'fp_jump';
+					lockHipsRootMotion( jClip );
+					fpFbxActions.jump = fpFbxMixer.clipAction( jClip );
+
+				}
+
+				fpRightShoulderBone = findBoneByKeywords( fpFbxModel, [ 'rightarm', 'right_arm', 'mixamorigrightarm' ] );
+				fpRightForeArmBone = findBoneByKeywords( fpFbxModel, [ 'rightforearm', 'right_forearm', 'mixamorigrightforearm' ] );
+				fpLeftShoulderBone = findBoneByKeywords( fpFbxModel, [ 'leftarm', 'left_arm', 'mixamorigleftarm' ] );
+				fpLeftForeArmBone = findBoneByKeywords( fpFbxModel, [ 'leftforearm', 'left_forearm', 'mixamorigleftforearm' ] );
+
+				setFirstPersonFBXAnimation( 'idle', false );
+				updateFirstPersonBodyTransform( 0, 0 );
+
+			}
+
+			function setFirstPersonFBXAnimation( key, loopOnce = false ) {
+
+				if ( ! fpFbxMixer || fpFbxAnimKey === key ) return;
+				const clipAction = fpFbxActions[ key ] || fpFbxActions.idle;
+				if ( ! clipAction ) return;
+
+				if ( fpFbxActiveAction && fpFbxActiveAction !== clipAction ) {
+
+					fpFbxActiveAction.stop();
+
+				}
+				clipAction.reset();
+				clipAction.setLoop( loopOnce ? THREE.LoopOnce : THREE.LoopRepeat, loopOnce ? 1 : Infinity );
+				clipAction.clampWhenFinished = loopOnce;
+				clipAction.play();
+				fpFbxActiveAction = clipAction;
+				fpFbxAnimKey = key;
+
+			}
+
+			function updateFirstPersonBodyTransform( delta, elapsed = 0 ) {
+
+				if ( fpFbxMixer && delta > 0 ) {
+
+					fpFbxMixer.update( delta );
+
+				}
+
+				if ( ! fpFbxGroup ) return;
+
+				const shouldShow = fpBodyAdjust.visible && gameStarted && ! isPaused && ! gameOver;
+				fpFbxGroup.visible = shouldShow;
+				if ( ! shouldShow ) return;
+
+				const reach = fpBodyAdjust.armReach;
+				const sign = fpBodyAdjust.armPitchSign >= 0 ? 1 : - 1;
+				const isMoving = keys.forward || keys.backward || keys.left || keys.right;
+				const bobX = isMoving ? Math.cos( elapsed * 10 ) * 1.2 : 0;
+				const bobY = isMoving ? Math.abs( Math.sin( elapsed * 10 ) ) * 1.4 : 0;
+				const recoilKick = firingAnimTimer > 0 ? 3.0 : 0;
+				const aimOffsetX = isAiming ? - 5.5 : 0;
+				const aimOffsetY = isAiming ? 2.5 : 0;
+
+				const offsetZ = ( fpBodyAdjust.forwardOffset - FP_BODY_FORWARD_OFFSET ) * 0.45;
+				const offsetY = ( fpBodyAdjust.yOffset - FP_BODY_Y_OFFSET ) * 0.45;
+
+				if ( isInVRSession && controllerRight ) {
+
+					// En VR, posicionamos el grupo FBX delante de la vista/manos para acompañar el movimiento sin tapar el visor
+					fpFbxGroup.position.set(
+						bobX * 0.5,
+						- 18 + offsetY * 0.35,
+						- 14 + recoilKick * 0.5 + offsetZ * 0.35
+					);
+					fpFbxGroup.rotation.set( 0.08, 0, 0 );
+
+				} else {
+
+					fpFbxGroup.position.set(
+						bobX + aimOffsetX,
+						- bobY + aimOffsetY + offsetY,
+						recoilKick + offsetZ
+					);
+					fpFbxGroup.rotation.set( 0, 0, 0 );
+
+				}
+
+				if ( isHurricaneActive ) {
+
+					setFirstPersonFBXAnimation( 'hurricane', false );
+
+				} else if ( isBigJumpActive || ! isGrounded ) {
+
+					setFirstPersonFBXAnimation( 'jump', false );
+
+				} else if ( isMoving ) {
+
+					setFirstPersonFBXAnimation( 'run', false );
+
+				} else {
+
+					setFirstPersonFBXAnimation( 'idle', false );
+
+				}
+
+				// Ajuste adicional sutil de alcance y postura de brazos del FBX hacia el arma
+				const aimLift = isAiming ? 0.14 : 0;
+				const recoilLift = firingAnimTimer > 0 ? 0.1 : 0;
+
+				if ( fpRightShoulderBone ) {
+
+					fpRightShoulderBone.rotation.x += sign * ( 0.18 + aimLift + recoilLift ) * ( reach - 1.0 ) * 0.4;
+					fpRightShoulderBone.rotation.z += sign * 0.08 * ( reach - 1.0 );
+
+				}
+				if ( fpRightForeArmBone ) {
+
+					fpRightForeArmBone.rotation.x += sign * 0.22 * ( reach - 1.0 ) * 0.4;
+
+				}
+				if ( fpLeftShoulderBone ) {
+
+					fpLeftShoulderBone.rotation.x += sign * ( 0.22 + aimLift * 0.8 ) * ( reach - 1.0 ) * 0.4;
+					fpLeftShoulderBone.rotation.z -= sign * 0.08 * ( reach - 1.0 );
+
+				}
+				if ( fpLeftForeArmBone ) {
+
+					fpLeftForeArmBone.rotation.x += sign * 0.26 * ( reach - 1.0 ) * 0.4;
+
+				}
+
+			}
+
+			// =========================================================================
+			// EFECTO VISUAL MEJORADO DEL PODER (HURRICANE KICK) EN PC Y VR
+			// =========================================================================
+			function createHurricaneVisualAura() {
+
+				if ( ! playerRig || hurricaneAuraGroup ) return;
+
+				hurricaneAuraGroup = new THREE.Group();
+				hurricaneAuraGroup.name = 'HurricaneKickAura';
+				hurricaneAuraGroup.position.set( 0, 92, 0 );
+				hurricaneAuraGroup.visible = false;
+
+				const ringGeo = new THREE.TorusGeometry( 68, 5.5, 12, 36 );
+				ringGeo.rotateX( Math.PI / 2 );
+				const ringMat = new THREE.MeshBasicMaterial( {
+					color: 0x70d6ff,
+					transparent: true,
+					opacity: 0.85
+				} );
+				hurricaneRingMesh = new THREE.Mesh( ringGeo, ringMat );
+				hurricaneAuraGroup.add( hurricaneRingMesh );
+
+				const outerGeo = new THREE.RingGeometry( 78, 108, 36 );
+				outerGeo.rotateX( - Math.PI / 2 );
+				const outerMat = new THREE.MeshBasicMaterial( {
+					color: 0x38bdf8,
+					side: THREE.DoubleSide,
+					transparent: true,
+					opacity: 0.42
+				} );
+				hurricaneOuterRingMesh = new THREE.Mesh( outerGeo, outerMat );
+				hurricaneOuterRingMesh.position.y = - 32;
+				hurricaneAuraGroup.add( hurricaneOuterRingMesh );
+
+				const vortexGeo = new THREE.CylinderGeometry( 82, 42, 95, 28, 1, true );
+				const vortexMat = new THREE.MeshBasicMaterial( {
+					color: 0x7dd3fc,
+					side: THREE.DoubleSide,
+					transparent: true,
+					opacity: 0.22,
+					depthWrite: false
+				} );
+				hurricaneVortexMesh = new THREE.Mesh( vortexGeo, vortexMat );
+				hurricaneAuraGroup.add( hurricaneVortexMesh );
+
+				hurricaneSparkMeshes = [];
+				const sparkGeo = new THREE.OctahedronGeometry( 6.5, 0 );
+				const sparkMat = new THREE.MeshBasicMaterial( {
+					color: 0xe0f2fe
+				} );
+
+				for ( let i = 0; i < 8; i ++ ) {
+
+					const spark = new THREE.Mesh( sparkGeo, sparkMat );
+					const angle = ( i / 8 ) * Math.PI * 2;
+					spark.userData.baseAngle = angle;
+					spark.userData.radius = 74 + ( i % 2 ) * 16;
+					spark.userData.yOffset = - 18 + ( i % 4 ) * 14;
+					spark.position.set(
+						Math.cos( angle ) * spark.userData.radius,
+						spark.userData.yOffset,
+						Math.sin( angle ) * spark.userData.radius
+					);
+					hurricaneAuraGroup.add( spark );
+					hurricaneSparkMeshes.push( spark );
+
+				}
+
+				playerRig.add( hurricaneAuraGroup );
+
+			}
+
+			function updateHurricaneVisualAura( delta, elapsed ) {
+
+				if ( ! hurricaneAuraGroup ) return;
+				const active = isHurricaneActive && gameStarted && ! isPaused && ! playerDying && ! gameOver;
+				hurricaneAuraGroup.visible = active;
+
+				if ( ! active ) return;
+
+				const progress = 1 - THREE.MathUtils.clamp( hurricaneActiveTimer / HURRICANE_DURATION, 0, 1 );
+				const burstScale = 0.85 + Math.sin( progress * Math.PI ) * 0.45;
+
+				hurricaneAuraGroup.rotation.y += 18 * delta;
+				hurricaneAuraGroup.scale.set( burstScale, 1 + Math.sin( progress * Math.PI ) * 0.18, burstScale );
+
+				if ( hurricaneRingMesh ) {
+
+					hurricaneRingMesh.position.y = Math.sin( elapsed * 22 ) * 20;
+
+				}
+				if ( hurricaneOuterRingMesh ) {
+
+					const pulse = 0.92 + Math.sin( elapsed * 26 ) * 0.18;
+					hurricaneOuterRingMesh.scale.set( pulse, pulse, 1 );
+
+				}
+				if ( hurricaneVortexMesh ) {
+
+					hurricaneVortexMesh.rotation.y -= 12 * delta;
+
+				}
+				for ( let i = 0; i < hurricaneSparkMeshes.length; i ++ ) {
+
+					const sp = hurricaneSparkMeshes[ i ];
+					const ang = sp.userData.baseAngle + elapsed * 14;
+					const r = sp.userData.radius + Math.sin( elapsed * 20 + i ) * 8;
+					sp.position.set(
+						Math.cos( ang ) * r,
+						sp.userData.yOffset + Math.sin( elapsed * 16 + i * 1.4 ) * 10,
+						Math.sin( ang ) * r
+					);
+					sp.rotation.x += 10 * delta;
+					sp.rotation.y += 12 * delta;
+
+				}
+
+			}
+
+			// =========================================================================
+			// BIG JUMP CON MAROMETA (1.ª PERSONA Y VR)
+			// =========================================================================
+			function launchPlayerBigJump( forwardX, forwardZ ) {
+
+				if ( ! playerRig || ! isGrounded || playerDying || gameOver ) return;
+
+				let dirX = forwardX;
+				let dirZ = forwardZ;
+				const len = Math.hypot( dirX, dirZ );
+
+				if ( len < 0.001 ) {
+
+					if ( isInVRSession && renderer && renderer.xr ) {
+
+						const xrCam = renderer.xr.getCamera();
+						const camFwd = new THREE.Vector3( 0, 0, - 1 ).applyQuaternion( xrCam.quaternion );
+						camFwd.y = 0;
+						if ( camFwd.lengthSq() > 0.0001 ) {
+
+							camFwd.normalize();
+							dirX = camFwd.x;
+							dirZ = camFwd.z;
+
+						} else {
+
+							dirX = - Math.sin( playerRig.rotation.y );
+							dirZ = - Math.cos( playerRig.rotation.y );
+
+						}
+
+					} else {
+
+						dirX = - Math.sin( playerRig.rotation.y );
+						dirZ = - Math.cos( playerRig.rotation.y );
+
+					}
+
+				} else {
+
+					dirX /= len;
+					dirZ /= len;
+
+				}
+
+				pendingJumpTimer = 0;
+				pendingJumpImpulse = 0;
+				verticalVelocity = BIG_JUMP_IMPULSE;
+				isGrounded = false;
+				isBigJumpActive = true;
+				bigJumpBoostSpeed = BIG_JUMP_FORWARD_SPEED;
+				bigJumpDirX = dirX;
+				bigJumpDirZ = dirZ;
+				bigJumpFlipProgress = 0;
+				bigJumpFlipDuration = 0.72;
+				bigJumpFeedbackTimer = 0.75;
+
+				updateBigJumpHUD();
+				updateVRHudCanvas();
+
+			}
+
+			function getBigJumpFlipAngle() {
+
+				if ( ! isBigJumpActive && bigJumpFlipProgress <= 0 ) return 0;
+				const t = THREE.MathUtils.clamp( bigJumpFlipProgress, 0, 1 );
+				const eased = t < 0.5
+					? 4 * t * t * t
+					: 1 - Math.pow( - 2 * t + 2, 3 ) / 2;
+				return - eased * Math.PI * 2;
+
+			}
+
+			function updateBigJumpState( delta ) {
+
+				if ( bigJumpFeedbackTimer > 0 ) {
+
+					bigJumpFeedbackTimer = Math.max( 0, bigJumpFeedbackTimer - delta );
+
+				}
+
+				if ( isBigJumpActive ) {
+
+					bigJumpBoostSpeed = Math.max( 0, bigJumpBoostSpeed - 180 * delta );
+					bigJumpFlipProgress = Math.min( 1, bigJumpFlipProgress + delta / bigJumpFlipDuration );
+
+					if ( bigJumpFlipProgress >= 1 && isGrounded && verticalVelocity <= 0 ) {
+
+						isBigJumpActive = false;
+						bigJumpBoostSpeed = 0;
+						bigJumpFlipProgress = 0;
+
+					}
+
+				} else {
+
+					bigJumpBoostSpeed = 0;
+					bigJumpFlipProgress = 0;
+
+				}
+
+				updateBigJumpHUD();
+
+			}
+
+			function updateBigJumpHUD() {
+
+				if ( ! bigJumpStatusEl ) return;
+				const show = isBigJumpActive || bigJumpFeedbackTimer > 0;
+				bigJumpStatusEl.style.display = show ? 'block' : 'none';
+
+			}
+
+			function getEquippedWeapon() {
+
+				return weaponCatalog.find( w => w.id === equippedWeaponId ) || weaponCatalog[ 0 ];
+
+			}
+
+			function getRoundEnemyCount( roundNumber ) {
+
+				return BASE_ROUND_ENEMY_COUNT + ( Math.max( 1, roundNumber ) - 1 ) * ROUND_ENEMY_INCREMENT;
+
+			}
+
+			function getRoundHpMultiplier( roundNumber ) {
+
+				return 1 + ( Math.max( 1, roundNumber ) - 1 ) * ROUND_HP_STEP;
+
+			}
+
+			function renderWeaponHotbar() {
+
+				if ( ! weaponHotbarEl ) return;
+				weaponHotbarEl.innerHTML = '';
+
+				weaponCatalog.forEach( function ( weapon ) {
+
+					const owned = ownedWeaponIds.has( weapon.id );
+					const equipped = equippedWeaponId === weapon.id;
+
+					const slotEl = document.createElement( 'div' );
+					slotEl.className = `hotbar-slot${owned ? ' owned' : ''}${equipped ? ' equipped' : ''}`;
+
+					const statusText = equipped
+						? 'EQUIPADA'
+						: ( owned ? 'LISTA' : `TIENDA (${weapon.price})` );
+
+					slotEl.innerHTML = `
+						<span class="hotbar-key">[${weapon.slotKey}]</span>
+						<span class="hotbar-name">${weapon.name}</span>
+						<span class="hotbar-tag">${statusText}</span>
+					`;
+
+					weaponHotbarEl.appendChild( slotEl );
+
+				} );
+
+			}
+
+			function equipWeaponById( weaponId ) {
+
+				if ( ! ownedWeaponIds.has( weaponId ) ) return false;
+				equippedWeaponId = weaponId;
+				updateEquippedWeaponHUD();
+				attachWeaponToCharacter();
+				renderWeaponHotbar();
+				updateVRHudCanvas();
+				if ( isShopOpen ) {
+
+					renderWeaponShop();
+
+				}
+				return true;
+
+			}
+
+			function cycleOwnedWeapon() {
+
+				const ownedList = weaponCatalog.filter( w => ownedWeaponIds.has( w.id ) );
+				if ( ownedList.length <= 1 ) return;
+				const idx = ownedList.findIndex( w => w.id === equippedWeaponId );
+				const nextWeapon = ownedList[ ( idx + 1 ) % ownedList.length ];
+				equipWeaponById( nextWeapon.id );
+
+			}
+
+			function selectWeaponByDigitKey( digitChar ) {
+
+				if ( ! gameStarted || isPaused || playerDying || gameOver ) return false;
+				const match = weaponCatalog.find( w => w.slotKey === digitChar );
+				if ( ! match ) return false;
+				if ( ! ownedWeaponIds.has( match.id ) ) return false;
+				return equipWeaponById( match.id );
+
+			}
+
+			function updateEquippedWeaponHUD() {
+
+				const w = getEquippedWeapon();
+				if ( equippedWeaponTextEl ) {
+
+					equippedWeaponTextEl.textContent = w.name;
+
+				}
+				renderWeaponHotbar();
+
+			}
+
+			// =========================================================================
+			// HUD 3D EN ESPACIO PARA META QUEST 3
+			// =========================================================================
+			function createVRHudPanel() {
+
+				vrHudCanvas = document.createElement( 'canvas' );
+				vrHudCanvas.width = 640;
+				vrHudCanvas.height = 320;
+				vrHudTexture = new THREE.CanvasTexture( vrHudCanvas );
+				vrHudTexture.colorSpace = THREE.SRGBColorSpace;
+
+				const panelGeo = new THREE.PlaneGeometry( 1.05, 0.525 );
+				const panelMat = new THREE.MeshBasicMaterial( {
+					map: vrHudTexture,
+					transparent: true,
+					opacity: 0.92,
+					depthTest: false
+				} );
+
+				vrHudMesh = new THREE.Mesh( panelGeo, panelMat );
+				vrHudMesh.name = 'VRWristOrHeadHud';
+				vrHudMesh.position.set( - 0.36, - 0.16, - 1.25 );
+				vrHudMesh.rotation.set( - 0.15, 0.24, 0 );
+				vrHudMesh.visible = false;
+				vrHudMesh.renderOrder = 999;
+
+				camera.add( vrHudMesh );
+				updateVRHudCanvas();
+
+			}
+
+			function updateVRHudCanvas() {
+
+				if ( ! vrHudCanvas || ! vrHudTexture ) return;
+				const ctx = vrHudCanvas.getContext( '2d' );
+				ctx.clearRect( 0, 0, vrHudCanvas.width, vrHudCanvas.height );
+
+				ctx.fillStyle = 'rgba(16, 11, 8, 0.88)';
+				ctx.fillRect( 0, 0, vrHudCanvas.width, vrHudCanvas.height );
+
+				ctx.strokeStyle = isBigJumpActive ? 'rgba(112, 214, 255, 0.9)' : 'rgba(255, 140, 59, 0.75)';
+				ctx.lineWidth = 4;
+				ctx.strokeRect( 4, 4, vrHudCanvas.width - 8, vrHudCanvas.height - 8 );
+
+				const aliveEnemies = enemies.filter( e => e.alive ).length;
+				const weapon = getEquippedWeapon();
+
+				ctx.fillStyle = '#70d6ff';
+				ctx.font = 'bold 26px sans-serif';
+				ctx.fillText( `RONDA ${currentRound}`, 24, 44 );
+
+				ctx.fillStyle = '#ffd43b';
+				ctx.fillText( `MONEDAS: ${playerCoins}`, 215, 44 );
+
+				ctx.fillStyle = '#f4e7dc';
+				ctx.font = 'bold 22px sans-serif';
+				ctx.fillText( `ENEMIGOS: ${aliveEnemies}`, 445, 44 );
+
+				ctx.fillStyle = '#ffb36b';
+				ctx.fillText( `ARMA: ${weapon.name}`, 24, 84 );
+
+				const stabPct = Math.round( twoHandStabilityFactor * 100 );
+				ctx.fillStyle = isBigJumpActive ? '#70d6ff' : ( stabPct > 35 ? '#6ef59b' : '#d8c2b2' );
+				ctx.fillText( isBigJumpActive ? 'MAROMETA ACTIVA!' : `ESTABILIDAD 2 MANOS: ${stabPct}%`, 340, 84 );
+
+				ctx.fillStyle = '#ffffff';
+				ctx.font = 'bold 20px sans-serif';
+				ctx.fillText( `VIDA: ${Math.max( 0, Math.ceil( playerHp ) )} / ${PLAYER_MAX_HP}`, 24, 124 );
+
+				ctx.fillStyle = 'rgba(255,255,255,0.16)';
+				ctx.fillRect( 24, 134, 592, 24 );
+
+				const hpRatio = THREE.MathUtils.clamp( playerHp / PLAYER_MAX_HP, 0, 1 );
+				ctx.fillStyle = '#ff6a24';
+				ctx.fillRect( 24, 134, 592 * hpRatio, 24 );
+
+				const skillLabel = isHurricaneActive
+					? 'HURRICANE KICK: VÓRTICE ACTIVO'
+					: ( hurricaneCooldownTimer > 0 ? `HURRICANE KICK: ${hurricaneCooldownTimer.toFixed( 1 )}s` : 'HURRICANE KICK: LISTA [B]' );
+				ctx.fillStyle = isHurricaneActive ? '#70d6ff' : ( hurricaneCooldownTimer > 0 ? '#ffb84d' : '#6ef59b' );
+				ctx.fillText( skillLabel, 24, 192 );
+
+				ctx.fillStyle = 'rgba(255,255,255,0.16)';
+				ctx.fillRect( 24, 202, 592, 22 );
+
+				const skillRatio = isHurricaneActive
+					? THREE.MathUtils.clamp( hurricaneActiveTimer / HURRICANE_DURATION, 0, 1 )
+					: ( hurricaneCooldownTimer > 0 ? THREE.MathUtils.clamp( 1 - hurricaneCooldownTimer / HURRICANE_COOLDOWN, 0, 1 ) : 1 );
+				ctx.fillStyle = isHurricaneActive ? '#38bdf8' : '#22e559';
+				ctx.fillRect( 24, 202, 592 * skillRatio, 22 );
+
+				ctx.fillStyle = '#ffd43b';
+				ctx.font = '19px sans-serif';
+				if ( isShopOpen ) {
+
+					ctx.fillText( 'TIENDA ABIERTA: [Y] equipar/ciclar | [X] cerrar', 24, 266 );
+
+				} else if ( gameOver ) {
+
+					ctx.fillStyle = '#ff6a3d';
+					ctx.fillText( 'DERROTADO — Presiona [Y] en VR para reiniciar', 24, 266 );
+
+				} else {
+
+					ctx.fillText( '[A] Saltar  |  [Grip+A] Marometa  |  [B] Poder  |  [X] Tienda  |  [Y] Arma', 24, 266 );
+
+				}
+
+				vrHudTexture.needsUpdate = true;
+
+			}
+
+			// =========================================================================
+			// CONTROLADORES WEBXR, LÁSER Y GIRO SUAVE EN META QUEST 3
+			// =========================================================================
+			function setupVRLaserAndControllers() {
+
+				controllerRight = renderer.xr.getController( 0 );
+				controllerLeft = renderer.xr.getController( 1 );
+				controllerGripRight = renderer.xr.getControllerGrip( 0 );
+				controllerGripLeft = renderer.xr.getControllerGrip( 1 );
+
+				playerRig.add( controllerRight );
+				playerRig.add( controllerLeft );
+				playerRig.add( controllerGripRight );
+				playerRig.add( controllerGripLeft );
+
+				const lineGeo = new THREE.BufferGeometry().setFromPoints( [
+					new THREE.Vector3( 0, 0, 0 ),
+					new THREE.Vector3( 0, 0, - 8 )
+				] );
+				const lineMat = new THREE.LineBasicMaterial( {
+					color: 0xff8c3b,
+					transparent: true,
+					opacity: 0.65
+				} );
+				vrAimLine = new THREE.Line( lineGeo, lineMat );
+				vrAimLine.visible = false;
+				controllerRight.add( vrAimLine );
+
+				const dotGeo = new THREE.SphereGeometry( 0.035, 12, 12 );
+				const dotMat = new THREE.MeshBasicMaterial( { color: 0x6ef59b } );
+				vrAimDot = new THREE.Mesh( dotGeo, dotMat );
+				vrAimDot.visible = false;
+				scene.add( vrAimDot );
+
+				controllerRight.addEventListener( 'selectstart', function () {
+
+					if ( ! isInVRSession ) return;
+					if ( ! gameStarted ) {
+
+						startGameFromMenu();
+						return;
+
+					}
+					if ( ! isPaused && ! isShopOpen && ! playerDying && ! gameOver ) {
+
+						isVRTriggerDown = true;
+						firePlayerShot();
+
+					}
+
+				} );
+
+				controllerRight.addEventListener( 'selectend', function () {
+
+					isVRTriggerDown = false;
+
+				} );
+
+				controllerRight.addEventListener( 'squeezestart', function () {
+
+					isVRGripRightDown = true;
+
+				} );
+
+				controllerRight.addEventListener( 'squeezeend', function () {
+
+					isVRGripRightDown = false;
+
+				} );
+
+				renderer.xr.addEventListener( 'sessionstart', function () {
+
+					isInVRSession = true;
+					if ( vrStatusNoteEl ) vrStatusNoteEl.textContent = 'Sesión VR activa';
+					if ( startScreenEl ) startScreenEl.style.display = 'none';
+					if ( pauseScreenEl ) pauseScreenEl.style.display = 'none';
+					if ( weaponShopModalEl ) weaponShopModalEl.style.display = 'none';
+					if ( crosshairEl ) crosshairEl.style.display = 'none';
+					if ( vrAimLine ) vrAimLine.visible = true;
+					if ( vrHudMesh ) vrHudMesh.visible = true;
+
+					if ( document.pointerLockElement && document.exitPointerLock ) {
+
+						suppressNextPointerLockPause = true;
+						document.exitPointerLock();
+
+					}
+
+					if ( ! gameStarted ) {
+
+						startGameFromMenu();
+
+					} else {
+
+						isPaused = false;
+						isShopOpen = false;
+						updateVRHudCanvas();
+
+					}
+
+					if ( bgSound && bgSound.buffer && ! bgSound.isPlaying ) {
+
+						bgSound.play();
+
+					}
+
+				} );
+
+				renderer.xr.addEventListener( 'sessionend', function () {
+
+					isInVRSession = false;
+					isVRTriggerDown = false;
+					isVRGripRightDown = false;
+					twoHandStabilityFactor = 0;
+					if ( vrAimLine ) vrAimLine.visible = false;
+					if ( vrAimDot ) vrAimDot.visible = false;
+					if ( vrHudMesh ) vrHudMesh.visible = false;
+					if ( crosshairEl ) crosshairEl.style.display = 'block';
+					if ( vrStatusNoteEl ) vrStatusNoteEl.textContent = '';
+
+					attachWeaponToCharacter();
+
+				} );
+
+			}
+
+			async function enterVRFromStartScreen() {
+
+				if ( ! navigator.xr ) {
+
+					if ( vrStatusNoteEl ) {
+
+						vrStatusNoteEl.textContent = 'WebXR no disponible en este navegador. Usa HTTPS en Meta Quest 3.';
+
+					}
+					return;
+
+				}
+
+				try {
+
+					const supported = await navigator.xr.isSessionSupported( 'immersive-vr' );
+					if ( ! supported ) {
+
+						if ( vrStatusNoteEl ) {
+
+							vrStatusNoteEl.textContent = 'Sesión immersive-vr no soportada en este dispositivo.';
+
+						}
+						return;
+
+					}
+
+					const session = await navigator.xr.requestSession( 'immersive-vr', {
+						optionalFeatures: [ 'local-floor', 'bounded-floor' ]
+					} );
+					renderer.xr.setSession( session );
+
+				} catch ( err ) {
+
+					console.warn( 'Error al iniciar sesión VR:', err );
+					if ( vrStatusNoteEl ) {
+
+						vrStatusNoteEl.textContent = 'No se pudo iniciar VR. Verifica permisos y conexión HTTPS.';
+
+					}
+
+				}
+
+			}
+
+			function getXRHandGamepads() {
+
+				let leftPad = null;
+				let rightPad = null;
+				const session = renderer.xr.getSession();
+				if ( ! session ) return { leftPad, rightPad };
+
+				for ( let i = 0; i < session.inputSources.length; i ++ ) {
+
+					const src = session.inputSources[ i ];
+					if ( ! src || ! src.gamepad ) continue;
+					if ( src.handedness === 'left' ) leftPad = src.gamepad;
+					else if ( src.handedness === 'right' ) rightPad = src.gamepad;
+
+				}
+				return { leftPad, rightPad };
+
+			}
+
+			function updateVRGamepadInput( delta ) {
+
+				if ( ! isInVRSession || ! playerRig ) return;
+
+				const { leftPad, rightPad } = getXRHandGamepads();
+
+				let moveFwd = 0;
+				let moveRight = 0;
+				let turnInput = 0;
+
+				if ( leftPad && leftPad.axes && leftPad.axes.length >= 2 ) {
+
+					const lx = Math.abs( leftPad.axes[ 2 ] ?? leftPad.axes[ 0 ] ) > 0.16 ? ( leftPad.axes[ 2 ] ?? leftPad.axes[ 0 ] ) : 0;
+					const ly = Math.abs( leftPad.axes[ 3 ] ?? leftPad.axes[ 1 ] ) > 0.16 ? ( leftPad.axes[ 3 ] ?? leftPad.axes[ 1 ] ) : 0;
+					moveRight = lx;
+					moveFwd = - ly;
+
+				}
+
+				if ( rightPad && rightPad.axes && rightPad.axes.length >= 2 ) {
+
+					const rx = Math.abs( rightPad.axes[ 2 ] ?? rightPad.axes[ 0 ] ) > 0.18 ? ( rightPad.axes[ 2 ] ?? rightPad.axes[ 0 ] ) : 0;
+					turnInput = rx;
+
+				}
+
+				if ( turnInput !== 0 && gameStarted && ! isPaused && ! playerDying && ! gameOver ) {
+
+					playerRig.rotation.y -= turnInput * VR_SMOOTH_TURN_SPEED * delta;
+
+				}
+
+				if ( rightPad && rightPad.buttons && rightPad.buttons[ 0 ] ) {
+
+					const trigPressed = rightPad.buttons[ 0 ].pressed || rightPad.buttons[ 0 ].value > 0.55;
+					isVRTriggerDown = trigPressed;
+
+				}
+
+				if ( rightPad && rightPad.buttons && rightPad.buttons[ 1 ] ) {
+
+					isVRGripRightDown = rightPad.buttons[ 1 ].pressed || rightPad.buttons[ 1 ].value > 0.55;
+
+				}
+
+				const xrCam = renderer.xr.getCamera();
+				const camFwd = new THREE.Vector3( 0, 0, - 1 ).applyQuaternion( xrCam.quaternion );
+				camFwd.y = 0;
+				if ( camFwd.lengthSq() < 0.0001 ) camFwd.set( 0, 0, - 1 );
+				camFwd.normalize();
+				const camRight = new THREE.Vector3().crossVectors( camFwd, new THREE.Vector3( 0, 1, 0 ) ).normalize();
+
+				const btnAPressed = Boolean( rightPad && rightPad.buttons && rightPad.buttons[ 4 ] && rightPad.buttons[ 4 ].pressed );
+				if ( btnAPressed && ! vrPrevButtons.rightA ) {
+
+					if ( gameStarted && ! isPaused && ! isShopOpen && ! playerDying && ! gameOver && isGrounded && pendingJumpTimer <= 0 ) {
+
+						if ( isVRGripRightDown ) {
+
+							const wishX = camFwd.x * moveFwd + camRight.x * moveRight;
+							const wishZ = camFwd.z * moveFwd + camRight.z * moveRight;
+							launchPlayerBigJump( wishX, wishZ );
+
+						} else {
+
+							pendingJumpTimer = JUMP_TAKEOFF_DELAY;
+							pendingJumpImpulse = JUMP_IMPULSE;
+
+						}
+
+					}
+
+				}
+				vrPrevButtons.rightA = btnAPressed;
+
+				const btnBPressed = Boolean( rightPad && rightPad.buttons && rightPad.buttons[ 5 ] && rightPad.buttons[ 5 ].pressed );
+				if ( btnBPressed && ! vrPrevButtons.rightB ) {
+
+					triggerHurricaneKick();
+
+				}
+				vrPrevButtons.rightB = btnBPressed;
+
+				const btnXPressed = Boolean( leftPad && leftPad.buttons && leftPad.buttons[ 4 ] && leftPad.buttons[ 4 ].pressed );
+				if ( btnXPressed && ! vrPrevButtons.leftX ) {
+
+					if ( gameStarted && ! playerDying && ! gameOver ) {
+
+						setShopOpen( ! isShopOpen );
+						updateVRHudCanvas();
+
+					}
+
+				}
+				vrPrevButtons.leftX = btnXPressed;
+
+				const btnYPressed = Boolean( leftPad && leftPad.buttons && leftPad.buttons[ 5 ] && leftPad.buttons[ 5 ].pressed );
+				if ( btnYPressed && ! vrPrevButtons.leftY ) {
+
+					if ( gameOver ) {
+
+						resetPlayerAndWave();
+
+					} else if ( gameStarted && ! playerDying ) {
+
+						cycleOwnedWeapon();
+
+					}
+
+				}
+				vrPrevButtons.leftY = btnYPressed;
+
+				if ( gameStarted && ! isPaused && ! isShopOpen && ! playerDying && ! gameOver ) {
+
+					if ( pendingJumpTimer > 0 ) {
+
+						pendingJumpTimer -= delta;
+						if ( pendingJumpTimer <= 0 ) {
+
+							pendingJumpTimer = 0;
+							if ( isGrounded ) {
+
+								verticalVelocity = pendingJumpImpulse;
+								isGrounded = false;
+
+							}
+
+						}
+
+					}
+
+					const speed = isHurricaneActive ? HURRICANE_FORWARD_SPEED : RUN_SPEED;
+					const fwdDist = isHurricaneActive ? speed * delta : moveFwd * speed * delta;
+					const rightDist = isHurricaneActive ? 0 : moveRight * AIM_STRAFE_SPEED * delta;
+
+					let moveX = camFwd.x * fwdDist + camRight.x * rightDist;
+					let moveZ = camFwd.z * fwdDist + camRight.z * rightDist;
+
+					if ( isBigJumpActive && bigJumpBoostSpeed > 0 ) {
+
+						moveX += bigJumpDirX * bigJumpBoostSpeed * delta;
+						moveZ += bigJumpDirZ * bigJumpBoostSpeed * delta;
+
+					}
+
+					const playerPhysicsState = {
+						verticalVelocity,
+						isGrounded
+					};
+
+					moveEntityWithCollisions( playerRig, playerPhysicsState, moveX, moveZ, delta, PLAYER_RADIUS );
+					verticalVelocity = playerPhysicsState.verticalVelocity;
+					isGrounded = playerPhysicsState.isGrounded;
+
+					playerRig.rotation.x = getBigJumpFlipAngle();
+
+				}
+
+			}
+
+			// =========================================================================
+			// ARMAS 3D PROCEDURALES + AGARRE A DOS MANOS
+			// =========================================================================
+			function buildProceduralWeaponMesh( weaponId ) {
+
+				const group = new THREE.Group();
+
+				const darkMetal = new THREE.MeshStandardMaterial( {
+					color: 0x22262c,
+					roughness: 0.34,
+					metalness: 0.86
+				} );
+				const gunmetal = new THREE.MeshStandardMaterial( {
+					color: 0x454c56,
+					roughness: 0.4,
+					metalness: 0.78
+				} );
+				const woodMat = new THREE.MeshStandardMaterial( {
+					color: 0x7a3f1d,
+					roughness: 0.68,
+					metalness: 0.08
+				} );
+				const tacticalTan = new THREE.MeshStandardMaterial( {
+					color: 0x8c7355,
+					roughness: 0.62,
+					metalness: 0.2
+				} );
+				const accentOrange = new THREE.MeshStandardMaterial( {
+					color: 0xff7b00,
+					emissive: 0x3b1500,
+					roughness: 0.32,
+					metalness: 0.5
+				} );
+				const shotgunRed = new THREE.MeshStandardMaterial( {
+					color: 0xd9383a,
+					roughness: 0.42,
+					metalness: 0.45
+				} );
+				const plasmaBlue = new THREE.MeshStandardMaterial( {
+					color: 0x38bdf8,
+					emissive: 0x0ea5e9,
+					roughness: 0.18,
+					metalness: 0.35
+				} );
+
+				if ( weaponId === 'tactical_carbine' ) {
+
+					const receiver = new THREE.Mesh( new THREE.BoxGeometry( 4.6, 5.8, 22 ), darkMetal );
+					receiver.position.set( 0, 1.0, 0 );
+					group.add( receiver );
+
+					const handguard = new THREE.Mesh( new THREE.BoxGeometry( 5.2, 5.4, 15 ), tacticalTan );
+					handguard.position.set( 0, 1.2, 16 );
+					group.add( handguard );
+
+					const barrel = new THREE.Mesh( new THREE.CylinderGeometry( 1.15, 1.15, 14, 12 ), gunmetal );
+					barrel.rotation.x = Math.PI / 2;
+					barrel.position.set( 0, 1.8, 28 );
+					group.add( barrel );
+
+					const muzzleBrake = new THREE.Mesh( new THREE.BoxGeometry( 3.2, 3.0, 4.5 ), accentOrange );
+					muzzleBrake.position.set( 0, 1.8, 35 );
+					group.add( muzzleBrake );
+
+					const stock = new THREE.Mesh( new THREE.BoxGeometry( 3.8, 5.2, 12 ), darkMetal );
+					stock.position.set( 0, 0.4, - 16 );
+					group.add( stock );
+
+					const grip = new THREE.Mesh( new THREE.BoxGeometry( 3.2, 7.6, 4.0 ), tacticalTan );
+					grip.rotation.x = - 0.25;
+					grip.position.set( 0, - 4.6, - 4 );
+					group.add( grip );
+
+					const holoFrame = new THREE.Mesh( new THREE.BoxGeometry( 4.2, 3.4, 5.2 ), darkMetal );
+					holoFrame.position.set( 0, 5.4, 2 );
+					group.add( holoFrame );
+
+					const holoLens = new THREE.Mesh( new THREE.BoxGeometry( 3.0, 2.2, 0.8 ), plasmaBlue );
+					holoLens.position.set( 0, 5.5, 4.2 );
+					group.add( holoLens );
+
+				} else if ( weaponId === 'desert_shotgun' ) {
+
+					const receiver = new THREE.Mesh( new THREE.BoxGeometry( 5.6, 6.4, 20 ), darkMetal );
+					receiver.position.set( 0, 1.0, - 1 );
+					group.add( receiver );
+
+					const mainBarrel = new THREE.Mesh( new THREE.CylinderGeometry( 2.0, 2.0, 24, 14 ), gunmetal );
+					mainBarrel.rotation.x = Math.PI / 2;
+					mainBarrel.position.set( 0, 2.2, 19 );
+					group.add( mainBarrel );
+
+					const pump = new THREE.Mesh( new THREE.CylinderGeometry( 2.9, 2.9, 11, 12 ), shotgunRed );
+					pump.rotation.x = Math.PI / 2;
+					pump.position.set( 0, - 0.5, 16 );
+					group.add( pump );
+
+					const stock = new THREE.Mesh( new THREE.BoxGeometry( 4.6, 6.2, 16 ), woodMat );
+					stock.rotation.x = - 0.14;
+					stock.position.set( 0, - 1.4, - 18 );
+					group.add( stock );
+
+				} else if ( weaponId === 'plasma_mk4' ) {
+
+					const chassis = new THREE.Mesh( new THREE.BoxGeometry( 6.2, 7.2, 28 ), darkMetal );
+					chassis.position.set( 0, 1.2, 1 );
+					group.add( chassis );
+
+					const core = new THREE.Mesh( new THREE.BoxGeometry( 6.8, 3.0, 20 ), plasmaBlue );
+					core.position.set( 0, 1.4, 4 );
+					group.add( core );
+
+					const upperBarrel = new THREE.Mesh( new THREE.CylinderGeometry( 1.4, 1.9, 18, 12 ), gunmetal );
+					upperBarrel.rotation.x = Math.PI / 2;
+					upperBarrel.position.set( 0, 3.2, 23 );
+					group.add( upperBarrel );
+
+					const lowerBarrel = new THREE.Mesh( new THREE.CylinderGeometry( 1.2, 1.6, 16, 12 ), plasmaBlue );
+					lowerBarrel.rotation.x = Math.PI / 2;
+					lowerBarrel.position.set( 0, - 0.8, 22 );
+					group.add( lowerBarrel );
+
+				} else {
+
+					const receiver = new THREE.Mesh( new THREE.BoxGeometry( 4.6, 5.8, 24 ), darkMetal );
+					receiver.position.set( 0, 1.0, 0 );
+					group.add( receiver );
+
+					const barrel = new THREE.Mesh( new THREE.CylinderGeometry( 1.15, 1.15, 22, 12 ), gunmetal );
+					barrel.rotation.x = Math.PI / 2;
+					barrel.position.set( 0, 1.8, 22 );
+					group.add( barrel );
+
+					const stock = new THREE.Mesh( new THREE.BoxGeometry( 4.0, 5.6, 15 ), woodMat );
+					stock.rotation.x = - 0.1;
+					stock.position.set( 0, - 0.6, - 18 );
+					group.add( stock );
+
+					const grip = new THREE.Mesh( new THREE.BoxGeometry( 3.2, 7.4, 4.0 ), woodMat );
+					grip.rotation.x = - 0.25;
+					grip.position.set( 0, - 4.5, - 5 );
+					group.add( grip );
+
+				}
+
+				group.traverse( function ( child ) {
+
+					if ( child.isMesh ) {
+
+						child.castShadow = true;
+						child.receiveShadow = true;
+
+					}
+
+				} );
+
+				return group;
+
+			}
+
+			function updateTwoHandStability() {
+
+				if ( ! isInVRSession || ! controllerRight || ! controllerLeft ) {
+
+					twoHandStabilityFactor = 0;
+					return;
+
+				}
+
+				controllerRight.updateWorldMatrix( true, false );
+				controllerLeft.updateWorldMatrix( true, false );
+
+				_tempRightPos.setFromMatrixPosition( controllerRight.matrixWorld );
+				_tempLeftPos.setFromMatrixPosition( controllerLeft.matrixWorld );
+
+				const dist = _tempRightPos.distanceTo( _tempLeftPos );
+				const rawFactor = 1 - THREE.MathUtils.smoothstep( dist, 0.12, 0.65 );
+				twoHandStabilityFactor = THREE.MathUtils.clamp( rawFactor, 0, 1 );
+
+			}
+
+			function updateWeaponMountTransform() {
+
+				updateTwoHandStability();
+
+				if ( ! weaponMountNode ) return;
+
+				if ( isInVRSession && controllerRight ) {
+
+					weaponMountNode.parent !== scene && scene.add( weaponMountNode );
+					controllerRight.updateWorldMatrix( true, false );
+					controllerLeft.updateWorldMatrix( true, false );
+
+					_tempRightPos.setFromMatrixPosition( controllerRight.matrixWorld );
+					_tempLeftPos.setFromMatrixPosition( controllerLeft.matrixWorld );
+
+					weaponMountNode.position.copy( _tempRightPos );
+
+					_tempDir.set( 0, 0, - 1 ).transformDirection( controllerRight.matrixWorld ).normalize();
+
+					if ( twoHandStabilityFactor > 0.01 && _tempRightPos.distanceToSquared( _tempLeftPos ) > 0.0001 ) {
+
+						_tempToLeft.subVectors( _tempLeftPos, _tempRightPos ).normalize();
+						_tempDir.lerp( _tempToLeft, twoHandStabilityFactor * 0.45 ).normalize();
+
+					}
+
+					_tempHit.copy( _tempRightPos ).add( _tempDir );
+					weaponMountNode.lookAt( _tempHit );
+
+					if ( activeWeaponMesh ) {
+
+						const baseScale = isInVRSession ? 0.0042 : 0.35;
+						activeWeaponMesh.scale.setScalar( baseScale * weaponAdjust.scaleMult );
+
+					}
+
+				} else if ( camera ) {
+
+					weaponMountNode.parent !== camera && camera.add( weaponMountNode );
+					const recoilZ = firingAnimTimer > 0 ? 4 : 0;
+					const jumpDipY = isBigJumpActive ? - 2.2 : 0;
+					const aimShiftX = isAiming ? - 6.5 : 0;
+					const aimShiftY = isAiming ? 3.5 : 0;
+					weaponMountNode.position.set(
+						22 + aimShiftX + weaponAdjust.posX,
+						- 16 + jumpDipY + aimShiftY + weaponAdjust.posY,
+						- 44 + recoilZ + weaponAdjust.posZ
+					);
+					weaponMountNode.rotation.set(
+						0.03 + weaponAdjust.rotX,
+						Math.PI + weaponAdjust.rotY,
+						0 + weaponAdjust.rotZ
+					);
+
+					if ( activeWeaponMesh ) {
+
+						activeWeaponMesh.scale.setScalar( 0.35 * weaponAdjust.scaleMult );
+
+					}
+
+				}
+
+			}
+
+			function attachWeaponToCharacter() {
+
+				if ( ! weaponMountNode ) {
+
+					weaponMountNode = new THREE.Group();
+					weaponMountNode.name = 'PlayerWeaponMount';
+					camera.add( weaponMountNode );
+
+				}
+
+				while ( weaponMountNode.children.length > 0 ) {
+
+					weaponMountNode.remove( weaponMountNode.children[ 0 ] );
+
+				}
+				activeWeaponMesh = null;
+
+				const w = getEquippedWeapon();
+				const proceduralWeapon = buildProceduralWeaponMesh( w.id );
+				weaponMountNode.add( proceduralWeapon );
+				activeWeaponMesh = proceduralWeapon;
+
+				updateWeaponMountTransform();
+
+			}
+
+			// =========================================================================
+			// TIENDA DE ARMAS CON MONEDAS
+			// =========================================================================
+			function renderWeaponShop() {
+
+				if ( ! weaponGridEl ) return;
+				if ( shopCoinsTextEl ) {
+
+					shopCoinsTextEl.textContent = `${playerCoins}`;
+
+				}
+
+				weaponGridEl.innerHTML = '';
+
+				weaponCatalog.forEach( function ( weapon ) {
+
+					const owned = ownedWeaponIds.has( weapon.id );
+					const equipped = equippedWeaponId === weapon.id;
+					const canAfford = playerCoins >= weapon.price;
+
+					const card = document.createElement( 'div' );
+					card.className = `weapon-item${equipped ? ' equipped' : ''}`;
+
+					const infoBox = document.createElement( 'div' );
+					infoBox.innerHTML = `
+						<div class="weapon-name">[${weapon.slotKey}] ${weapon.name}</div>
+						<div class="weapon-desc">${weapon.desc}</div>
+						<div class="weapon-stats">
+							• Daño: <strong>${weapon.damage}</strong> (+${weapon.aimBonusDamage} apuntando)<br>
+							• Cadencia: <strong>${( 1 / weapon.cooldown ).toFixed( 1 )}/s</strong> | Proyectiles: <strong>${weapon.pellets}</strong>
+						</div>
+					`;
+
+					const btn = document.createElement( 'button' );
+					btn.type = 'button';
+
+					if ( equipped ) {
+
+						btn.className = 'weapon-btn equipped-btn';
+						btn.textContent = `EQUIPADA [TECLA ${weapon.slotKey}]`;
+						btn.disabled = true;
+
+					} else if ( owned ) {
+
+						btn.className = 'weapon-btn equip';
+						btn.textContent = `EQUIPAR [TECLA ${weapon.slotKey}]`;
+						btn.addEventListener( 'click', function () {
+
+							equipWeaponById( weapon.id );
+
+						} );
+
+					} else {
+
+						btn.className = 'weapon-btn buy';
+						btn.textContent = `COMPRAR (${weapon.price} MONEDAS)`;
+						btn.disabled = ! canAfford;
+						btn.addEventListener( 'click', function () {
+
+							if ( playerCoins >= weapon.price && ! ownedWeaponIds.has( weapon.id ) ) {
+
+								playerCoins -= weapon.price;
+								ownedWeaponIds.add( weapon.id );
+								equippedWeaponId = weapon.id;
+								updateCombatHUD();
+								updateEquippedWeaponHUD();
+								attachWeaponToCharacter();
+								renderWeaponShop();
+
+							}
+
+						} );
+
+					}
+
+					card.appendChild( infoBox );
+					card.appendChild( btn );
+					weaponGridEl.appendChild( card );
+
+				} );
+
+			}
+
+			function setShopOpen( open ) {
+
+				if ( ! gameStarted || gameOver ) return;
+				const nextOpen = Boolean( open );
+				if ( isShopOpen === nextOpen ) return;
+
+				isShopOpen = nextOpen;
+				keys.forward = false;
+				keys.backward = false;
+				keys.left = false;
+				keys.right = false;
+				keys.fireKey = false;
+				isLeftMouseDown = false;
+				isRightMouseDown = false;
+				isVRTriggerDown = false;
+				setAimState( false );
+
+				if ( isShopOpen ) {
+
+					isPaused = false;
+					if ( pauseScreenEl ) pauseScreenEl.style.display = 'none';
+					renderWeaponShop();
+					if ( ! isInVRSession && weaponShopModalEl ) weaponShopModalEl.style.display = 'flex';
+					if ( ! isInVRSession && document.pointerLockElement === renderer.domElement && document.exitPointerLock ) {
+
+						suppressNextPointerLockPause = true;
+						document.exitPointerLock();
+
+					}
+
+				} else {
+
+					if ( weaponShopModalEl ) weaponShopModalEl.style.display = 'none';
+					clock.getDelta();
+					if ( ! isInVRSession && renderer && renderer.domElement ) {
+
+						renderer.domElement.focus();
+						if ( renderer.domElement.requestPointerLock ) {
+
+							renderer.domElement.requestPointerLock();
+
+						}
+
+					}
+
+				}
+
+				updateVRHudCanvas();
+
+			}
+
+			function setAimState( aiming ) {
+
+				const nextAim = Boolean( aiming && gameStarted && ! isPaused && ! isShopOpen && ! playerDying && ! gameOver );
+				if ( isAiming === nextAim ) return;
+				isAiming = nextAim;
+
+				if ( crosshairEl && ! isInVRSession ) {
+
+					crosshairEl.classList.toggle( 'aiming', isAiming );
+
+				}
+				if ( aimStatusEl ) {
+
+					aimStatusEl.style.display = isAiming ? 'block' : 'none';
+
+				}
+
+			}
+
+			function updateCrosshairState() {
+
+				if ( ! crosshairEl || isInVRSession ) return;
+				const isFiringNow = firingAnimTimer > 0;
+				crosshairEl.classList.toggle( 'firing', isFiringNow );
+
+			}
+
+			function updateSkillHUD() {
+
+				if ( ! qSkillStatusEl || ! qSkillFillEl ) return;
+				qSkillStatusEl.classList.remove( 'skill-ready', 'skill-cooldown', 'skill-active' );
+				qSkillFillEl.classList.remove( 'cooldown', 'active' );
+
+				if ( isHurricaneActive ) {
+
+					const activeRatio = THREE.MathUtils.clamp( hurricaneActiveTimer / HURRICANE_DURATION, 0, 1 );
+					qSkillFillEl.style.width = `${activeRatio * 100}%`;
+					qSkillFillEl.classList.add( 'active' );
+					qSkillStatusEl.textContent = 'ACTIVA';
+					qSkillStatusEl.classList.add( 'skill-active' );
+
+				} else if ( hurricaneCooldownTimer > 0 ) {
+
+					const readyRatio = THREE.MathUtils.clamp( 1 - ( hurricaneCooldownTimer / HURRICANE_COOLDOWN ), 0, 1 );
+					qSkillFillEl.style.width = `${readyRatio * 100}%`;
+					qSkillFillEl.classList.add( 'cooldown' );
+					qSkillStatusEl.textContent = `${hurricaneCooldownTimer.toFixed( 1 )}s`;
+					qSkillStatusEl.classList.add( 'skill-cooldown' );
+
+				} else {
+
+					qSkillFillEl.style.width = '100%';
+					qSkillStatusEl.textContent = 'LISTA';
+					qSkillStatusEl.classList.add( 'skill-ready' );
+
+				}
+
+			}
+
+			function updateCombatHUD() {
+
+				if ( roundTextEl ) {
+
+					roundTextEl.textContent = `${currentRound}`;
+
+				}
+				if ( coinsTextEl ) {
+
+					coinsTextEl.textContent = `${playerCoins}`;
+
+				}
+				if ( hpTextEl ) {
+
+					hpTextEl.textContent = `${Math.max( 0, Math.ceil( playerHp ) )} / ${PLAYER_MAX_HP}`;
+
+				}
+				if ( hpFillEl ) {
+
+					const pct = THREE.MathUtils.clamp( ( playerHp / PLAYER_MAX_HP ) * 100, 0, 100 );
+					hpFillEl.style.width = `${pct}%`;
+
+				}
+				if ( enemyCountEl ) {
+
+					const alive = enemies.filter( e => e.alive ).length;
+					enemyCountEl.textContent = `${alive}`;
+
+				}
+				updateEquippedWeaponHUD();
+				updateSkillHUD();
+				updateBigJumpHUD();
+				updateVRHudCanvas();
+
+			}
+
+			function showBanner( title, sub ) {
+
+				if ( ! bannerEl ) return;
+				bannerTitleEl.textContent = title;
+				bannerSubEl.innerHTML = sub;
+				bannerEl.style.display = 'block';
+
+			}
+
+			function hideBanner() {
+
+				if ( ! bannerEl ) return;
+				bannerEl.style.display = 'none';
+
+			}
+
+			function setPaused( paused ) {
+
+				if ( isInVRSession ) return;
+				if ( ! gameStarted || playerDying || gameOver ) return;
+				const nextPaused = Boolean( paused );
+				if ( isPaused === nextPaused ) return;
+
+				if ( nextPaused && isShopOpen ) {
+
+					isShopOpen = false;
+					if ( weaponShopModalEl ) weaponShopModalEl.style.display = 'none';
+
+				}
+
+				isPaused = nextPaused;
+				keys.forward = false;
+				keys.backward = false;
+				keys.left = false;
+				keys.right = false;
+				keys.fireKey = false;
+				isLeftMouseDown = false;
+				isRightMouseDown = false;
+				setAimState( false );
+
+				if ( isPaused ) {
+
+					if ( pauseScreenEl ) pauseScreenEl.style.display = 'flex';
+					if ( bgSound && bgSound.isPlaying ) {
+
+						bgSound.pause();
+
+					}
+					if ( document.pointerLockElement === renderer.domElement && document.exitPointerLock ) {
+
+						suppressNextPointerLockPause = true;
+						document.exitPointerLock();
+
+					}
+
+				} else {
+
+					if ( pauseScreenEl ) pauseScreenEl.style.display = 'none';
+					clock.getDelta();
+					if ( bgSound && bgSound.buffer && ! bgSound.isPlaying ) {
+
+						bgSound.play();
+
+					}
+					if ( renderer && renderer.domElement ) {
+
+						renderer.domElement.focus();
+						if ( renderer.domElement.requestPointerLock ) {
+
+							renderer.domElement.requestPointerLock();
+
+						}
+
+					}
+
+				}
+
+			}
+
+			function startGameFromMenu() {
+
+				if ( gameStarted ) return;
+				gameStarted = true;
+				isPaused = false;
+				isShopOpen = false;
+				playerDying = false;
+
+				if ( startScreenEl ) {
+
+					startScreenEl.style.display = 'none';
+
+				}
+				if ( pauseScreenEl ) {
+
+					pauseScreenEl.style.display = 'none';
+
+				}
+				if ( weaponShopModalEl ) {
+
+					weaponShopModalEl.style.display = 'none';
+
+				}
+
+				if ( bgSound && bgSound.buffer && ! bgSound.isPlaying ) {
+
+					bgSound.play();
+
+				}
+
+				currentRound = 1;
+				nextRoundTimer = 0;
+				playerCoins = 0;
+				playerHp = PLAYER_MAX_HP;
+				gameOver = false;
+				hideBanner();
+
+				if ( enemyAssetsReady ) {
+
+					spawnWaveEnemies( currentRound );
+
+				}
+				spawnHealthBatch( 1 );
+				updateCombatHUD();
+
+				if ( ! isInVRSession && renderer && renderer.domElement ) {
+
+					renderer.domElement.focus();
+					if ( renderer.domElement.requestPointerLock ) {
+
+						renderer.domElement.requestPointerLock();
+
+					}
+
+				}
+
+			}
+
+			if ( startBtnEl ) {
+
+				startBtnEl.addEventListener( 'click', startGameFromMenu );
+
+			}
+			if ( vrEnterBtnEl ) {
+
+				vrEnterBtnEl.addEventListener( 'click', enterVRFromStartScreen );
+
+			}
+			if ( resumeBtnEl ) {
+
+				resumeBtnEl.addEventListener( 'click', function () {
+
+					setPaused( false );
+
+				} );
+
+			}
+			if ( openShopPauseBtnEl ) {
+
+				openShopPauseBtnEl.addEventListener( 'click', function () {
+
+					isPaused = false;
+					if ( pauseScreenEl ) pauseScreenEl.style.display = 'none';
+					setShopOpen( true );
+
+				} );
+
+			}
+			if ( closeShopBtnEl ) {
+
+				closeShopBtnEl.addEventListener( 'click', function () {
+
+					setShopOpen( false );
+
+				} );
+
+			}
+			if ( restartPauseBtnEl ) {
+
+				restartPauseBtnEl.addEventListener( 'click', function () {
+
+					isPaused = false;
+					isShopOpen = false;
+					if ( pauseScreenEl ) pauseScreenEl.style.display = 'none';
+					if ( weaponShopModalEl ) weaponShopModalEl.style.display = 'none';
+					resetPlayerAndWave();
+					if ( bgSound && bgSound.buffer && ! bgSound.isPlaying ) {
+
+						bgSound.play();
+
+					}
+					if ( ! isInVRSession && renderer && renderer.domElement && renderer.domElement.requestPointerLock ) {
+
+						renderer.domElement.requestPointerLock();
+
+					}
+
+				} );
+
+			}
+
+			// =========================================================================
+			// MONEDAS Y BOTIQUINES
+			// =========================================================================
+			function disposeGroupMesh( group ) {
+
+				scene.remove( group );
+				group.traverse( function ( child ) {
+
+					if ( child.isMesh ) {
+
+						if ( child.geometry ) child.geometry.dispose();
+						if ( child.material ) child.material.dispose();
+
+					}
+
+				} );
+
+			}
+
+			function spawnCoinPickup( x, y, z ) {
+
+				const coinGroup = new THREE.Group();
+
+				const coinGeo = new THREE.CylinderGeometry( 13, 13, 4.5, 20 );
+				coinGeo.rotateX( Math.PI / 2 );
+				const coinMat = new THREE.MeshStandardMaterial( {
+					color: 0xffd43b,
+					emissive: 0x664400,
+					roughness: 0.25,
+					metalness: 0.85
+				} );
+				const coinMesh = new THREE.Mesh( coinGeo, coinMat );
+				coinMesh.castShadow = true;
+				coinGroup.add( coinMesh );
+
+				const ringGeo = new THREE.TorusGeometry( 15.5, 1.5, 8, 24 );
+				const ringMat = new THREE.MeshBasicMaterial( {
+					color: 0xfff3a1,
+					transparent: true,
+					opacity: 0.75
+				} );
+				const ringMesh = new THREE.Mesh( ringGeo, ringMat );
+				coinGroup.add( ringMesh );
+
+				const baseY = y + 26;
+				coinGroup.position.set( x, baseY, z );
+				scene.add( coinGroup );
+
+				coinPickups.push( {
+					mesh: coinGroup,
+					baseY,
+					phase: Math.random() * Math.PI * 2
+				} );
+
+			}
+
+			function spawnHealthCrossPickup( x, y, z ) {
+
+				const crossGroup = new THREE.Group();
+
+				const greenMat = new THREE.MeshStandardMaterial( {
+					color: 0x22e559,
+					emissive: 0x0b6e24,
+					roughness: 0.3,
+					metalness: 0.2
+				} );
+
+				const vertBar = new THREE.Mesh( new THREE.BoxGeometry( 9, 28, 9 ), greenMat );
+				vertBar.castShadow = true;
+				crossGroup.add( vertBar );
+
+				const horizBar = new THREE.Mesh( new THREE.BoxGeometry( 28, 9, 9 ), greenMat );
+				horizBar.castShadow = true;
+				crossGroup.add( horizBar );
+
+				const auraGeo = new THREE.RingGeometry( 18, 22, 24 );
+				auraGeo.rotateX( - Math.PI / 2 );
+				const auraMat = new THREE.MeshBasicMaterial( {
+					color: 0x5cff8a,
+					side: THREE.DoubleSide,
+					transparent: true,
+					opacity: 0.65
+				} );
+				const auraMesh = new THREE.Mesh( auraGeo, auraMat );
+				auraMesh.position.y = - 22;
+				crossGroup.add( auraMesh );
+
+				const baseY = y + 28;
+				crossGroup.position.set( x, baseY, z );
+				scene.add( crossGroup );
+
+				healthPickups.push( {
+					mesh: crossGroup,
+					baseY,
+					phase: Math.random() * Math.PI * 2
+				} );
+
+			}
+
+			function findHealthDropPosition( indexSeed ) {
+
+				const presetSpots = [
+					{ x: - 340, z: - 240, onMesa: false },
+					{ x: 420,   z: - 320, onMesa: false },
+					{ x: - 140, z: - 620, onMesa: false },
+					{ x: 520,   z: - 760, onMesa: false },
+					{ x: - 1220, z: - 320, onMesa: true },
+					{ x: - 1260, z: - 1340, onMesa: true },
+					{ x: - 560,  z: - 1340, onMesa: true },
+					{ x: - 1360, z: - 820, onMesa: true }
+				];
+
+				for ( let attempt = 0; attempt < presetSpots.length; attempt ++ ) {
+
+					const spot = presetSpots[ ( indexSeed + attempt ) % presetSpots.length ];
+					const jitterX = spot.x + ( Math.random() - 0.5 ) * 90;
+					const jitterZ = spot.z + ( Math.random() - 0.5 ) * 90;
+
+					if ( spot.onMesa ) {
+
+						if ( isOpenMesaGround( jitterX, jitterZ, 26 ) ) {
+
+							return { x: jitterX, y: MESA_TOP_Y, z: jitterZ };
+
+						}
+
+					} else {
+
+						const pos = findSafeSpawnPosition( jitterX, jitterZ, 26, false );
+						if ( pos ) return pos;
+
+					}
+
+				}
+
+				return { x: 180, y: getTerrainHeightAt( 180, - 420 ), z: - 420 };
+
+			}
+
+			function spawnHealthBatch( minCount = 2 ) {
+
+				const availableSlots = MAX_ACTIVE_HEALTH_PICKUPS - healthPickups.length;
+				const toSpawn = Math.min( minCount, availableSlots );
+				if ( toSpawn <= 0 ) return;
+
+				const baseOffset = Math.floor( Math.random() * 8 );
+				for ( let i = 0; i < toSpawn; i ++ ) {
+
+					const spot = findHealthDropPosition( baseOffset + i * 3 );
+					spawnHealthCrossPickup( spot.x, spot.y, spot.z );
+
+				}
+
+			}
+
+			function clearAllPickups() {
+
+				for ( let i = 0; i < coinPickups.length; i ++ ) {
+
+					disposeGroupMesh( coinPickups[ i ].mesh );
+
+				}
+				coinPickups.length = 0;
+
+				for ( let i = 0; i < healthPickups.length; i ++ ) {
+
+					disposeGroupMesh( healthPickups[ i ].mesh );
+
+				}
+				healthPickups.length = 0;
+
+			}
+
+			function updatePickups( delta, elapsed ) {
+
+				if ( ! gameStarted || ! playerRig ) return;
+
+				healthSpawnTimer -= delta;
+				if ( healthSpawnTimer <= 0 ) {
+
+					healthSpawnTimer = HEALTH_SPAWN_INTERVAL;
+					spawnHealthBatch( 2 );
+
+				}
+
+				for ( let i = coinPickups.length - 1; i >= 0; i -- ) {
+
+					const c = coinPickups[ i ];
+					c.mesh.rotation.y += 3.2 * delta;
+					c.mesh.position.y = c.baseY + Math.sin( elapsed * 4.0 + c.phase ) * 5;
+
+					if ( ! playerDying && ! gameOver ) {
+
+						const dx = playerRig.position.x - c.mesh.position.x;
+						const dz = playerRig.position.z - c.mesh.position.z;
+						const dy = Math.abs( ( playerRig.position.y + 60 ) - c.mesh.position.y );
+
+						if ( Math.hypot( dx, dz ) <= 58 && dy <= 115 ) {
+
+							playerCoins += 1;
+							disposeGroupMesh( c.mesh );
+							coinPickups.splice( i, 1 );
+							updateCombatHUD();
+
+						}
+
+					}
+
+				}
+
+				for ( let i = healthPickups.length - 1; i >= 0; i -- ) {
+
+					const h = healthPickups[ i ];
+					h.mesh.rotation.y += 2.1 * delta;
+					h.mesh.position.y = h.baseY + Math.sin( elapsed * 3.2 + h.phase ) * 5;
+
+					if ( ! playerDying && ! gameOver ) {
+
+						const dx = playerRig.position.x - h.mesh.position.x;
+						const dz = playerRig.position.z - h.mesh.position.z;
+						const dy = Math.abs( ( playerRig.position.y + 60 ) - h.mesh.position.y );
+
+						if ( Math.hypot( dx, dz ) <= 60 && dy <= 120 ) {
+
+							playerHp = Math.min( PLAYER_MAX_HP, playerHp + HEALTH_HEAL_AMOUNT );
+							disposeGroupMesh( h.mesh );
+							healthPickups.splice( i, 1 );
+							updateCombatHUD();
+
+						}
+
+					}
+
+				}
+
+			}
+
+			// =========================================================================
+			// DAÑO, MUERTE, HABILIDAD Q / B Y RONDAS
+			// =========================================================================
+			function checkRoundCompletionIfNeeded() {
+
+				const anyActive = enemies.some( item => item.alive || item.dying );
+				if ( ! anyActive && ! playerDying && ! gameOver && gameStarted && nextRoundTimer <= 0 ) {
+
+					const nextR = currentRound + 1;
+					const nextTotal = getRoundEnemyCount( nextR );
+					const nextHpPct = Math.round( getRoundHpMultiplier( nextR ) * 100 );
+					nextRoundTimer = 3.5;
+					setAimState( false );
+					showBanner(
+						`¡RONDA ${currentRound} COMPLETADA!`,
+						`Preparando <strong>Ronda ${nextR}</strong>: <strong>${nextTotal} enemigos</strong> con <strong>${nextHpPct}% de vida</strong>...`
+					);
+
+				}
+
+			}
+
+			function startEnemyDeath( enemy ) {
+
+				if ( ! enemy || ! enemy.alive ) return;
+				enemy.alive = false;
+				enemy.dying = true;
+				enemy.deathTimer = 1.65;
+				setEnemyHitFlash( enemy.mesh, false );
+
+				const dropPos = enemy.mesh.position.clone();
+				spawnCoinPickup( dropPos.x, dropPos.y, dropPos.z );
+
+				if ( enemyClips.death ) {
+
+					setEnemyAnimation( enemy, 'death', true );
+					const dur = enemyClips.death.duration || 1.4;
+					enemy.deathTimer = Math.max( 0.85, Math.min( 2.4, dur ) );
+
+				} else {
+
+					enemy.deathTimer = 0.25;
+
+				}
+
+				updateCombatHUD();
+
+			}
+
+			function damageEnemy( enemy, amount ) {
+
+				if ( ! enemy || ! enemy.alive || enemy.dying ) return;
+				enemy.hp -= amount;
+				enemy.hitFlashTimer = 0.14;
+
+				if ( enemy.hp <= 0 ) {
+
+					startEnemyDeath( enemy );
+
+				}
+
+			}
+
+			function clearDeathTimeout() {
+
+				if ( deathTimeoutId !== null ) {
+
+					clearTimeout( deathTimeoutId );
+					deathTimeoutId = null;
+
+				}
+
+			}
+
+			function triggerPlayerDeathSequence() {
+
+				if ( playerDying || gameOver ) return;
+				clearDeathTimeout();
+				playerDying = false;
+				isHurricaneActive = false;
+				hurricaneActiveTimer = 0;
+				isBigJumpActive = false;
+				bigJumpBoostSpeed = 0;
+				bigJumpFlipProgress = 0;
+				pendingJumpTimer = 0;
+				firingAnimTimer = 0;
+				if ( playerRig ) playerRig.rotation.x = 0;
+				keys.forward = false;
+				keys.backward = false;
+				keys.left = false;
+				keys.right = false;
+				keys.fireKey = false;
+				isLeftMouseDown = false;
+				isRightMouseDown = false;
+				isVRTriggerDown = false;
+				setAimState( false );
+
+				gameOver = true;
+				nextRoundTimer = 0;
+				showBanner(
+					'DERROTADO',
+					`Llegaste a la <strong>Ronda ${currentRound}</strong> con <strong>${playerCoins} monedas</strong>.<br>Presiona <strong>R</strong> (o <strong>Y</strong> en VR) para reiniciar`
+				);
+				updateVRHudCanvas();
+
+			}
+
+			function damagePlayer( amount ) {
+
+				if ( ! gameStarted || isPaused || isShopOpen || playerDying || gameOver || isHurricaneActive || playerInvulnTimer > 0 ) return;
+				playerHp = Math.max( 0, playerHp - amount );
+				playerInvulnTimer = 0.45;
+				updateCombatHUD();
+
+				if ( playerHp <= 0 ) {
+
+					triggerPlayerDeathSequence();
+
+				}
+
+			}
+
+			function triggerHurricaneKick() {
+
+				if ( ! playerRig || playerDying || gameOver || ! gameStarted || isPaused || isShopOpen ) return;
+				if ( hurricaneCooldownTimer > 0 || isHurricaneActive ) return;
+
+				pendingJumpTimer = 0;
+				pendingJumpImpulse = 0;
+				isBigJumpActive = false;
+				bigJumpBoostSpeed = 0;
+				bigJumpFlipProgress = 0;
+				playerRig.rotation.x = 0;
+				isHurricaneActive = true;
+				hurricaneActiveTimer = HURRICANE_DURATION;
+				hurricaneCooldownTimer = HURRICANE_COOLDOWN;
+				hurricaneTickTimer = 0;
+
+				playAnimation( 'Hurricane Kick' );
+				setFirstPersonFBXAnimation( 'hurricane', false );
+				applyHurricaneDamageToNearbyEnemies();
+				updateSkillHUD();
+				updateVRHudCanvas();
+
+			}
+
+			function applyHurricaneDamageToNearbyEnemies() {
+
+				if ( ! playerRig ) return;
+
+				for ( let i = 0; i < enemies.length; i ++ ) {
+
+					const enemy = enemies[ i ];
+					if ( ! enemy.alive || enemy.dying ) continue;
+
+					const dx = enemy.mesh.position.x - playerRig.position.x;
+					const dz = enemy.mesh.position.z - playerRig.position.z;
+					const horizDist = Math.hypot( dx, dz );
+					const yDiff = Math.abs( enemy.mesh.position.y - playerRig.position.y );
+
+					if ( horizDist <= HURRICANE_RADIUS && yDiff <= 155 ) {
+
+						damageEnemy( enemy, HURRICANE_DAMAGE );
+
+					}
+
+				}
+
+			}
+
+			function updateHurricaneAbility( delta ) {
+
+				if ( hurricaneCooldownTimer > 0 ) {
+
+					hurricaneCooldownTimer = Math.max( 0, hurricaneCooldownTimer - delta );
+
+				}
+
+				if ( isHurricaneActive ) {
+
+					hurricaneActiveTimer -= delta;
+					hurricaneTickTimer -= delta;
+
+					if ( hurricaneTickTimer <= 0 ) {
+
+						hurricaneTickTimer = 0.22;
+						applyHurricaneDamageToNearbyEnemies();
+
+					}
+
+					if ( hurricaneActiveTimer <= 0 ) {
+
+						isHurricaneActive = false;
+						hurricaneActiveTimer = 0;
+						playAnimation( REST_ANIM );
+						setFirstPersonFBXAnimation( 'idle', false );
+
+					}
+
+				}
+
+				updateSkillHUD();
+
+			}
+
+			// =========================================================================
+			// ESCENARIO DEL DESIERTO, MONTAÑAS PERIMETRALES Y MESETA CON BARRERAS
+			// =========================================================================
+			function seededRandom( seed ) {
+
+				const x = Math.sin( seed * 12.9898 + 78.233 ) * 43758.5453;
+				return x - Math.floor( x );
+
+			}
+
+			function buildDesertSkyDome() {
+
+				const sunDirection = new THREE.Vector3( 0.52, 0.36, - 0.77 ).normalize();
+
+				const skyGeo = new THREE.SphereGeometry( 7500, 48, 32 );
+				const skyMat = new THREE.ShaderMaterial( {
+					side: THREE.BackSide,
+					depthWrite: false,
+					uniforms: {
+						topColor: { value: new THREE.Color( 0x2f6994 ) },
+						midSkyColor: { value: new THREE.Color( 0xc48b63 ) },
+						horizonColor: { value: new THREE.Color( 0xe5b887 ) },
+						groundHazeColor: { value: new THREE.Color( 0x996543 ) },
+						sunColor: { value: new THREE.Color( 0xfff3d6 ) },
+						sunDirection: { value: sunDirection }
+					},
+					vertexShader: `
+						varying vec3 vWorldPosition;
+						void main() {
+							vec4 worldPosition = modelMatrix * vec4( position, 1.0 );
+							vWorldPosition = worldPosition.xyz;
+							gl_Position = projectionMatrix * viewMatrix * worldPosition;
+						}
+					`,
+					fragmentShader: `
+						uniform vec3 topColor;
+						uniform vec3 midSkyColor;
+						uniform vec3 horizonColor;
+						uniform vec3 groundHazeColor;
+						uniform vec3 sunColor;
+						uniform vec3 sunDirection;
+						varying vec3 vWorldPosition;
+
+						void main() {
+							vec3 dir = normalize( vWorldPosition );
+							float h = dir.y;
+
+							vec3 col;
+							if ( h >= 0.0 ) {
+								float lowMix = smoothstep( 0.0, 0.24, h );
+								float highMix = smoothstep( 0.2, 0.82, h );
+								col = mix( horizonColor, midSkyColor, lowMix );
+								col = mix( col, topColor, highMix );
+							} else {
+								float downMix = smoothstep( 0.0, - 0.35, h );
+								col = mix( horizonColor, groundHazeColor, downMix );
+							}
+
+							float sunAmt = max( dot( dir, sunDirection ), 0.0 );
+							col += sunColor * pow( sunAmt, 16.0 ) * 0.2;
+							col += sunColor * smoothstep( 0.999, 0.9998, sunAmt ) * 1.1;
+
+							gl_FragColor = vec4( col, 1.0 );
+						}
+					`
+				} );
+
+				const skyDome = new THREE.Mesh( skyGeo, skyMat );
+				scene.add( skyDome );
+
+			}
+
+			function getTerrainHeightAt( x, z ) {
+
+				const r = Math.sqrt( x * x + z * z );
+				const flatMask = THREE.MathUtils.smoothstep( r, 260, 1450 );
+				const undulation = (
+					Math.sin( x * 0.0038 + 0.6 ) * Math.cos( z * 0.0035 - 0.4 ) * 22
+					+ Math.sin( x * 0.0021 - z * 0.0026 ) * 15
+					+ Math.cos( x * 0.007 + z * 0.006 ) * 6.5
+				);
+				return undulation * flatMask;
+
+			}
+
+			function createBattleGroundTexture() {
+
+				const canvas = document.createElement( 'canvas' );
+				canvas.width = 512;
+				canvas.height = 512;
+				const ctx = canvas.getContext( '2d' );
+
+				ctx.fillStyle = '#996544';
+				ctx.fillRect( 0, 0, 512, 512 );
+
+				for ( let i = 0; i < 420; i ++ ) {
+
+					const rx = seededRandom( i * 3.1 ) * 512;
+					const ry = seededRandom( i * 5.7 ) * 512;
+					const rad = 16 + seededRandom( i * 7.3 ) * 64;
+					const grad = ctx.createRadialGradient( rx, ry, 2, rx, ry, rad );
+					const warm = seededRandom( i * 9.1 ) > 0.48;
+					grad.addColorStop( 0, warm ? 'rgba(182, 124, 82, 0.25)' : 'rgba(92, 54, 32, 0.27)' );
+					grad.addColorStop( 1, 'rgba(153, 101, 68, 0)' );
+					ctx.fillStyle = grad;
+					ctx.beginPath();
+					ctx.arc( rx, ry, rad, 0, Math.PI * 2 );
+					ctx.fill();
+
+				}
+
+				for ( let s = 0; s < 36; s ++ ) {
+
+					ctx.strokeStyle = s % 2 === 0 ? 'rgba(218, 172, 128, 0.14)' : 'rgba(68, 40, 22, 0.16)';
+					ctx.lineWidth = 2 + seededRandom( s * 2.4 ) * 3;
+					ctx.beginPath();
+					const startY = seededRandom( s * 4.2 ) * 512;
+					for ( let x = 0; x <= 512; x += 32 ) {
+
+						const y = startY + Math.sin( x * 0.02 + s ) * 14;
+						if ( x === 0 ) ctx.moveTo( x, y );
+						else ctx.lineTo( x, y );
+
+					}
+					ctx.stroke();
+
+				}
+
+				for ( let i = 0; i < 10000; i ++ ) {
+
+					const px = seededRandom( i * 1.13 ) * 512;
+					const py = seededRandom( i * 2.17 ) * 512;
+					const size = 1 + seededRandom( i * 3.19 ) * 2.2;
+					ctx.fillStyle = seededRandom( i * 4.23 ) > 0.45
+						? 'rgba(224, 178, 136, 0.25)'
+						: 'rgba(56, 32, 18, 0.3)';
+					ctx.fillRect( px, py, size, size );
+
+				}
+
+				const texture = new THREE.CanvasTexture( canvas );
+				texture.wrapS = THREE.RepeatWrapping;
+				texture.wrapT = THREE.RepeatWrapping;
+				texture.repeat.set( 76, 76 );
+				texture.colorSpace = THREE.SRGBColorSpace;
+				return texture;
+
+			}
+
+			function createStratifiedRockTexture( baseHex, bandLightHex, bandDarkHex, seed = 1 ) {
+
+				const canvas = document.createElement( 'canvas' );
+				canvas.width = 512;
+				canvas.height = 512;
+				const ctx = canvas.getContext( '2d' );
+
+				ctx.fillStyle = baseHex;
+				ctx.fillRect( 0, 0, 512, 512 );
+
+				for ( let y = 0; y < 512; y += 14 ) {
+
+					const wave = Math.sin( y * 0.04 + seed ) * 10;
+					ctx.fillStyle = ( Math.floor( y / 14 ) % 2 === 0 ) ? bandLightHex : bandDarkHex;
+					ctx.globalAlpha = 0.24 + ( Math.sin( y * 0.09 + seed * 2 ) * 0.08 );
+					ctx.beginPath();
+					ctx.moveTo( 0, y );
+					for ( let x = 0; x <= 512; x += 32 ) {
+
+						ctx.lineTo( x, y + Math.sin( x * 0.025 + y * 0.02 + seed ) * 6 + wave * 0.3 );
+
+					}
+					ctx.lineTo( 512, y + 12 );
+					ctx.lineTo( 0, y + 12 );
+					ctx.closePath();
+					ctx.fill();
+
+				}
+
+				ctx.globalAlpha = 1;
+
+				for ( let i = 0; i < 4500; i ++ ) {
+
+					ctx.fillStyle = seededRandom( i * 1.7 + seed ) > 0.5 ? 'rgba(255,220,190,0.12)' : 'rgba(35,18,10,0.22)';
+					ctx.fillRect( seededRandom( i * 2.3 + seed ) * 512, seededRandom( i * 3.7 + seed ) * 512, 2, 2 );
+
+				}
+
+				const texture = new THREE.CanvasTexture( canvas );
+				texture.wrapS = THREE.RepeatWrapping;
+				texture.wrapT = THREE.RepeatWrapping;
+				texture.repeat.set( 3, 3 );
+				texture.colorSpace = THREE.SRGBColorSpace;
+				return texture;
+
+			}
+
+			function createMesaSurfaceTexture() {
+
+				const canvas = document.createElement( 'canvas' );
+				canvas.width = 512;
+				canvas.height = 512;
+				const ctx = canvas.getContext( '2d' );
+
+				ctx.fillStyle = '#8b593b';
+				ctx.fillRect( 0, 0, 512, 512 );
+
+				for ( let i = 0; i < 280; i ++ ) {
+
+					const rx = seededRandom( i * 4.1 ) * 512;
+					const ry = seededRandom( i * 6.3 ) * 512;
+					const rad = 12 + seededRandom( i * 8.7 ) * 48;
+					const grad = ctx.createRadialGradient( rx, ry, 2, rx, ry, rad );
+					grad.addColorStop( 0, seededRandom( i * 2.9 ) > 0.5 ? 'rgba(168, 114, 76, 0.24)' : 'rgba(72, 42, 24, 0.26)' );
+					grad.addColorStop( 1, 'rgba(139, 89, 59, 0)' );
+					ctx.fillStyle = grad;
+					ctx.beginPath();
+					ctx.arc( rx, ry, rad, 0, Math.PI * 2 );
+					ctx.fill();
+
+				}
+
+				for ( let i = 0; i < 6500; i ++ ) {
+
+					ctx.fillStyle = seededRandom( i * 5.1 ) > 0.5 ? 'rgba(210, 165, 125, 0.22)' : 'rgba(45, 25, 14, 0.28)';
+					ctx.fillRect( seededRandom( i * 7.1 ) * 512, seededRandom( i * 9.3 ) * 512, 2, 2 );
+
+				}
+
+				const texture = new THREE.CanvasTexture( canvas );
+				texture.wrapS = THREE.RepeatWrapping;
+				texture.wrapT = THREE.RepeatWrapping;
+				texture.repeat.set( 10, 10 );
+				texture.colorSpace = THREE.SRGBColorSpace;
+				return texture;
+
+			}
+
+			function registerCollider( minX, maxX, minY, maxY, minZ, maxZ, mesh ) {
+
+				worldColliders.push( { minX, maxX, minY, maxY, minZ, maxZ, mesh } );
+
+			}
+
+			function createDryShrub( x, y, z, scale = 1, seed = 1, branchMat, leafMat ) {
+
+				const shrub = new THREE.Group();
+				shrub.position.set( x, y, z );
+				shrub.rotation.y = seededRandom( seed * 1.7 ) * Math.PI * 2;
+
+				const branchCount = 5 + Math.floor( seededRandom( seed * 2.3 ) * 4 );
+				for ( let i = 0; i < branchCount; i ++ ) {
+
+					const r1 = seededRandom( seed + i * 3.1 );
+					const r2 = seededRandom( seed + i * 5.7 );
+					const bLen = ( 18 + r1 * 18 ) * scale;
+					const bRad = ( 1.4 + r2 * 1.1 ) * scale;
+
+					const bGeo = new THREE.CylinderGeometry( bRad * 0.45, bRad, bLen, 5 );
+					const bMesh = new THREE.Mesh( bGeo, branchMat );
+
+					const angle = ( i / branchCount ) * Math.PI * 2 + ( r1 - 0.5 ) * 0.45;
+					const tilt = 0.35 + r2 * 0.55;
+					bMesh.position.set(
+						Math.cos( angle ) * bLen * 0.32,
+						bLen * 0.42,
+						Math.sin( angle ) * bLen * 0.32
+					);
+					bMesh.rotation.z = - Math.cos( angle ) * tilt;
+					bMesh.rotation.x = Math.sin( angle ) * tilt;
+					bMesh.castShadow = true;
+					shrub.add( bMesh );
+
+					const tuftCount = 3;
+					for ( let t = 0; t < tuftCount; t ++ ) {
+
+						const tGeo = new THREE.ConeGeometry( ( 3.2 + seededRandom( seed + i * 9 + t ) * 3.5 ) * scale, ( 9 + seededRandom( seed + i * 11 + t ) * 8 ) * scale, 5 );
+						const tMesh = new THREE.Mesh( tGeo, leafMat );
+						tMesh.position.set(
+							Math.cos( angle + ( t - 1 ) * 0.5 ) * bLen * ( 0.45 + t * 0.16 ),
+							bLen * ( 0.55 + t * 0.15 ),
+							Math.sin( angle + ( t - 1 ) * 0.5 ) * bLen * ( 0.45 + t * 0.16 )
+						);
+						tMesh.rotation.set(
+							( seededRandom( seed + t * 4.1 ) - 0.5 ) * 1.2,
+							seededRandom( seed + t * 6.2 ) * Math.PI * 2,
+							( seededRandom( seed + t * 8.3 ) - 0.5 ) * 1.2
+						);
+						tMesh.castShadow = true;
+						shrub.add( tMesh );
+
+					}
+
+				}
+
+				scene.add( shrub );
+				return shrub;
+
+			}
+
+			function createDryGrassTuft( x, y, z, scale = 1, seed = 1, mat ) {
+
+				const tuft = new THREE.Group();
+				tuft.position.set( x, y, z );
+				tuft.rotation.y = seededRandom( seed * 3.3 ) * Math.PI * 2;
+
+				const blades = 7;
+				for ( let i = 0; i < blades; i ++ ) {
+
+					const h = ( 11 + seededRandom( seed + i * 2.9 ) * 12 ) * scale;
+					const w = ( 1.4 + seededRandom( seed + i * 4.7 ) * 1.1 ) * scale;
+					const bladeGeo = new THREE.ConeGeometry( w, h, 4 );
+					const blade = new THREE.Mesh( bladeGeo, mat );
+
+					const ang = ( i / blades ) * Math.PI * 2;
+					blade.position.set( Math.cos( ang ) * 3.2 * scale, h * 0.45, Math.sin( ang ) * 3.2 * scale );
+					blade.rotation.z = - Math.cos( ang ) * ( 0.25 + seededRandom( seed + i * 7.1 ) * 0.45 );
+					blade.rotation.x = Math.sin( ang ) * ( 0.25 + seededRandom( seed + i * 8.3 ) * 0.45 );
+					blade.castShadow = true;
+					tuft.add( blade );
+
+				}
+
+				scene.add( tuft );
+
+			}
+
+			function createSmallPebble( x, y, z, radius, mat, seed ) {
+
+				const geo = new THREE.DodecahedronGeometry( radius, 1 );
+				const pos = geo.attributes.position;
+				for ( let i = 0; i < pos.count; i ++ ) {
+
+					const vx = pos.getX( i );
+					const vy = pos.getY( i );
+					const vz = pos.getZ( i );
+					const n = 0.8 + seededRandom( seed + i * 1.7 ) * 0.35;
+					pos.setXYZ( i, vx * n, vy * n * 0.65, vz * n );
+
+				}
+				geo.computeVertexNormals();
+				const mesh = new THREE.Mesh( geo, mat );
+				mesh.position.set( x, y + radius * 0.25, z );
+				mesh.rotation.y = seededRandom( seed * 2.1 ) * Math.PI * 2;
+				mesh.receiveShadow = true;
+				mesh.castShadow = true;
+				scene.add( mesh );
+
+			}
+
+			function buildSculptedRockGeometry( rx, ry, rz, radialSegs, heightSegs, seed, topCrownFactor = 0.85, bulgeAmount = 0.16 ) {
+
+				const geo = new THREE.CylinderGeometry( 0.88, 1.12, ry, radialSegs, heightSegs, false );
+				const pos = geo.attributes.position;
+
+				for ( let i = 0; i < pos.count; i ++ ) {
+
+					const vx = pos.getX( i );
+					const vy = pos.getY( i );
+					const vz = pos.getZ( i );
+					const angle = Math.atan2( vz, vx );
+					const hNorm = THREE.MathUtils.clamp( ( vy + ry * 0.5 ) / ry, 0, 1 );
+
+					const strata = 1.0
+						+ bulgeAmount * Math.sin( hNorm * Math.PI * 6 + seed * 1.9 )
+						+ ( bulgeAmount * 0.6 ) * Math.cos( angle * 4 + hNorm * 9 + seed * 2.7 );
+
+					const contour = 0.82
+						+ 0.16 * Math.sin( angle * 3 + seed * 2.1 )
+						+ 0.1 * Math.cos( angle * 5 - seed * 1.4 )
+						+ 0.06 * Math.sin( angle * 7 + hNorm * 5 + seed );
+
+					const crown = hNorm > 0.84
+						? 1.0 - ( ( hNorm - 0.84 ) / 0.16 ) * ( 1.0 - topCrownFactor )
+						: 1.0;
+
+					pos.setXYZ(
+						i,
+						vx * rx * strata * contour * crown,
+						vy + Math.sin( angle * 3 + seed ) * ( ry * 0.015 ),
+						vz * rz * strata * contour * crown
+					);
+
+				}
+
+				geo.computeVertexNormals();
+				return geo;
+
+			}
+
+			function createLayeredRock( radiusX, height, radiusZ, x, z, material, seed = 1, hasCollider = true, baseYOverride = null, colliderScale = 1.24 ) {
+
+				const baseY = baseYOverride !== null ? baseYOverride : getTerrainHeightAt( x, z );
+				const geo = buildSculptedRockGeometry( radiusX, height, radiusZ, 28, 12, seed, 0.62, 0.15 );
+
+				const mesh = new THREE.Mesh( geo, material );
+				mesh.position.set( x, baseY + height * 0.45, z );
+				mesh.rotation.y = seed * 0.9;
+				mesh.castShadow = hasCollider;
+				mesh.receiveShadow = true;
+				scene.add( mesh );
+
+				if ( hasCollider ) {
+
+					const colW = radiusX * colliderScale;
+					const colD = radiusZ * colliderScale;
+					registerCollider(
+						x - colW / 2,
+						x + colW / 2,
+						baseY - 40,
+						baseY + height * 0.95,
+						z - colD / 2,
+						z + colD / 2,
+						mesh
+					);
+
+				}
+
+				return mesh;
+
+			}
+
+			function createNaturalRockTunnel( x, z, yaw, tunnelWidth, tunnelHeight, tunnelLength, rockMat, ridgeMat, seed = 1 ) {
+
+				const groundY = getTerrainHeightAt( x, z );
+				const group = new THREE.Group();
+				group.position.set( x, groundY, z );
+				group.rotation.y = yaw;
+				scene.add( group );
+
+				const wallThickness = 155;
+				const roofThickness = 125;
+				const offsetX = tunnelWidth / 2 + wallThickness * 0.52;
+				const totalWallH = tunnelHeight + roofThickness * 0.65;
+
+				const cosY = Math.abs( Math.cos( yaw ) );
+				const sinY = Math.abs( Math.sin( yaw ) );
+
+				function addSculptedTunnelPiece( rx, h, rz, lx, ly, lz, mat, partSeed, crownFactor, registerBox ) {
+
+					const geo = buildSculptedRockGeometry( rx, h, rz, 28, 12, partSeed, crownFactor, 0.17 );
+					const mesh = new THREE.Mesh( geo, mat );
+					mesh.position.set( lx, ly, lz );
+					mesh.castShadow = true;
+					mesh.receiveShadow = true;
+					group.add( mesh );
+
+					if ( registerBox ) {
+
+						const effRx = rx * 1.02;
+						const effRz = rz * 1.02;
+						const ww = effRx * cosY + effRz * sinY;
+						const wd = effRx * sinY + effRz * cosY;
+
+						const wx = x + lx * Math.cos( yaw ) + lz * Math.sin( yaw );
+						const wz = z - lx * Math.sin( yaw ) + lz * Math.cos( yaw );
+						const minY = groundY - 45 + ( ly - h * 0.5 );
+						const maxY = groundY + ( ly + h * 0.45 );
+
+						registerCollider( wx - ww / 2, wx + ww / 2, minY, maxY, wz - wd / 2, wz + wd / 2, mesh );
+
+					}
+
+				}
+
+				addSculptedTunnelPiece(
+					wallThickness * 0.56,
+					totalWallH,
+					tunnelLength * 0.54,
+					- offsetX,
+					totalWallH * 0.44,
+					0,
+					rockMat,
+					seed + 1.3,
+					0.88,
+					true
+				);
+
+				addSculptedTunnelPiece(
+					wallThickness * 0.56,
+					totalWallH,
+					tunnelLength * 0.54,
+					offsetX,
+					totalWallH * 0.44,
+					0,
+					rockMat,
+					seed + 2.7,
+					0.88,
+					true
+				);
+
+				const roofRx = ( tunnelWidth + wallThickness * 1.9 ) * 0.52;
+				addSculptedTunnelPiece(
+					roofRx,
+					roofThickness,
+					tunnelLength * 0.52,
+					0,
+					tunnelHeight + roofThickness * 0.36,
+					0,
+					ridgeMat,
+					seed + 4.1,
+					0.78,
+					true
+				);
+
+				addSculptedTunnelPiece(
+					roofRx * 0.42,
+					95,
+					tunnelLength * 0.24,
+					- roofRx * 0.25,
+					tunnelHeight + roofThickness * 0.88,
+					- tunnelLength * 0.14,
+					rockMat,
+					seed + 5.4,
+					0.45,
+					false
+				);
+
+				addSculptedTunnelPiece(
+					roofRx * 0.38,
+					82,
+					tunnelLength * 0.22,
+					roofRx * 0.28,
+					tunnelHeight + roofThickness * 0.82,
+					tunnelLength * 0.16,
+					rockMat,
+					seed + 6.8,
+					0.42,
+					false
+				);
+
+			}
+
+			function createUndulatingDeckSlab( minX, maxX, minZ, maxZ, topY, thickness, mat, seed ) {
+
+				const spanX = maxX - minX;
+				const spanZ = maxZ - minZ;
+				const geo = new THREE.BoxGeometry( spanX, thickness, spanZ, 28, 2, 28 );
+				const pos = geo.attributes.position;
+
+				for ( let i = 0; i < pos.count; i ++ ) {
+
+					const vx = pos.getX( i );
+					const vy = pos.getY( i );
+					const vz = pos.getZ( i );
+					const wx = minX + spanX * 0.5 + vx;
+					const wz = minZ + spanZ * 0.5 + vz;
+
+					const edgeDistX = Math.min( Math.abs( vx + spanX * 0.5 ), Math.abs( spanX * 0.5 - vx ) );
+					const edgeDistZ = Math.min( Math.abs( vz + spanZ * 0.5 ), Math.abs( spanZ * 0.5 - vz ) );
+					const edgeFactor = THREE.MathUtils.smoothstep( Math.min( edgeDistX, edgeDistZ ), 0, 90 );
+
+					const wave = (
+						Math.sin( wx * 0.009 + seed ) * Math.cos( wz * 0.008 - seed ) * 5.5
+						+ Math.sin( wx * 0.018 + wz * 0.015 ) * 2.5
+					) * edgeFactor;
+
+					const sideJitter = ( vy < thickness * 0.25 )
+						? ( Math.sin( wx * 0.015 + vz * 0.015 + seed ) * 16 * ( 1 - edgeFactor * 0.65 ) )
+						: 0;
+
+					pos.setXYZ( i, vx + sideJitter * 0.5, vy + wave, vz + sideJitter * 0.5 );
+
+				}
+
+				geo.computeVertexNormals();
+				const mesh = new THREE.Mesh( geo, mat );
+				mesh.position.set( minX + spanX * 0.5, topY - thickness * 0.5, minZ + spanZ * 0.5 );
+				mesh.castShadow = true;
+				mesh.receiveShadow = true;
+				scene.add( mesh );
+				return mesh;
+
+			}
+
+			function createLShapedSecondFloor( deckTopY, baseMat, topMat, barrierMat, branchMat, dryLeafMat, seed = 1 ) {
+
+				const bottomY = - 65;
+				const height = deckTopY - bottomY;
+
+				function addMesaSegment( minX, maxX, minZ, maxZ, segSeed ) {
+
+					const spanX = maxX - minX;
+					const spanZ = maxZ - minZ;
+
+					const cols = Math.max( 1, Math.round( spanX / 360 ) );
+					const rows = Math.max( 1, Math.round( spanZ / 360 ) );
+					const cellX = spanX / cols;
+					const cellZ = spanZ / rows;
+
+					for ( let r = 0; r < rows; r ++ ) {
+
+						for ( let c = 0; c < cols; c ++ ) {
+
+							const bx = minX + ( c + 0.5 ) * cellX;
+							const bz = minZ + ( r + 0.5 ) * cellZ;
+							const rx = cellX * 0.68;
+							const rz = cellZ * 0.68;
+							const s = segSeed + r * 1.7 + c * 2.3;
+
+							const bodyGeo = buildSculptedRockGeometry( rx, height - 10, rz, 28, 12, s, 0.98, 0.12 );
+							const bodyMesh = new THREE.Mesh( bodyGeo, baseMat );
+							bodyMesh.position.set( bx, bottomY + ( height - 10 ) * 0.5, bz );
+							bodyMesh.rotation.y = s * 0.45;
+							bodyMesh.castShadow = true;
+							bodyMesh.receiveShadow = true;
+							scene.add( bodyMesh );
+
+						}
+
+					}
+
+					createUndulatingDeckSlab( minX, maxX, minZ, maxZ, deckTopY, 26, topMat, segSeed + 3.4 );
+					registerCollider( minX, maxX, bottomY, deckTopY, minZ, maxZ, null );
+
+				}
+
+				addMesaSegment( - 1650, - 920, - 1650, 260, seed );
+				addMesaSegment( - 1650, - 220, - 1650, - 1040, seed + 5.2 );
+
+				const steps = 10;
+				const stepDepth = 38;
+				const stepWidth = 220;
+				const stairX = - 620;
+				const stairFrontZ = - 700;
+				const groundY = getTerrainHeightAt( stairX, stairFrontZ );
+
+				for ( let i = 0; i < steps; i ++ ) {
+
+					const t = ( i + 1 ) / steps;
+					const stepTopY = groundY + ( deckTopY - groundY ) * t;
+					const stepH = stepTopY - bottomY;
+					const sz = stairFrontZ - i * stepDepth;
+
+					const stepGeo = buildSculptedRockGeometry( stepWidth * 0.5, stepH, stepDepth * 0.65, 18, 6, seed + i * 0.6, 0.96, 0.06 );
+					const stepMesh = new THREE.Mesh( stepGeo, topMat );
+					stepMesh.position.set( stairX, bottomY + stepH * 0.5, sz );
+					stepMesh.castShadow = true;
+					stepMesh.receiveShadow = true;
+					scene.add( stepMesh );
+
+					registerCollider(
+						stairX - stepWidth * 0.46,
+						stairX + stepWidth * 0.46,
+						bottomY,
+						stepTopY,
+						sz - stepDepth * 0.55,
+						sz + stepDepth * 0.55,
+						stepMesh
+					);
+
+				}
+
+				const mesaBarriers = [
+					{ rx: 46, h: 125, rz: 105, x: - 1035, z: - 25,  s: 11.2 },
+					{ rx: 52, h: 145, rz: 115, x: - 1055, z: - 380, s: 12.6 },
+					{ rx: 48, h: 130, rz: 95,  x: - 1045, z: - 760, s: 14.1 },
+					{ rx: 64, h: 140, rz: 60,  x: - 1340, z: - 560, s: 15.3 },
+					{ rx: 60, h: 120, rz: 64,  x: - 1320, z: - 980, s: 16.7 },
+					{ rx: 110, h: 135, rz: 48, x: - 960,  z: - 1145, s: 17.9 },
+					{ rx: 105, h: 130, rz: 46, x: - 390,  z: - 1140, s: 19.2 },
+					{ rx: 68,  h: 150, rz: 58, x: - 660,  z: - 1420, s: 20.5 }
+				];
+
+				for ( let b = 0; b < mesaBarriers.length; b ++ ) {
+
+					const bar = mesaBarriers[ b ];
+					createLayeredRock( bar.rx, bar.h, bar.rz, bar.x, bar.z, barrierMat, bar.s, true, deckTopY, 1.32 );
+
+				}
+
+				const mesaPlants = [
+					{ x: - 1460, z: - 1320, s: 1.45, shrub: true },
+					{ x: - 1180, z: - 1480, s: 1.2,  shrub: false },
+					{ x: - 840,  z: - 1480, s: 1.6,  shrub: true },
+					{ x: - 320,  z: - 1340, s: 1.15, shrub: false },
+					{ x: - 1460, z: - 760,  s: 1.5,  shrub: true },
+					{ x: - 1160, z: - 210,  s: 1.25, shrub: false },
+					{ x: - 1460, z: - 120,  s: 1.65, shrub: true },
+					{ x: - 1150, z: 135,   s: 1.3,  shrub: true }
+				];
+
+				for ( let p = 0; p < mesaPlants.length; p ++ ) {
+
+					const mp = mesaPlants[ p ];
+					if ( mp.shrub ) {
+
+						createDryShrub( mp.x, deckTopY - 1, mp.z, mp.s, seed + p * 4.3, branchMat, dryLeafMat );
+
+					} else {
+
+						createDryGrassTuft( mp.x, deckTopY - 1, mp.z, mp.s, seed + p * 6.1, dryLeafMat );
+
+					}
+
+				}
+
+			}
+
+			function populateDesertFloraAndDetails( branchMat, dryLeafMat, pebbleMat ) {
+
+				const totalSpots = 72;
+				for ( let i = 0; i < totalSpots; i ++ ) {
+
+					const r1 = seededRandom( i * 11.1 + 3 );
+					const r2 = seededRandom( i * 17.3 + 7 );
+					const r3 = seededRandom( i * 23.7 + 11 );
+
+					const angle = r1 * Math.PI * 2;
+					const dist = 290 + r2 * 1680;
+					const px = Math.cos( angle ) * dist;
+					const pz = Math.sin( angle ) * dist;
+
+					const nearSpawn = Math.hypot( px - 0, pz - 140 ) < 240;
+					const nearStair = Math.hypot( px - ( - 620 ), pz - ( - 880 ) ) < 220;
+					const nearTunnelCenter = Math.hypot( px - 820, pz - ( - 360 ) ) < 210;
+
+					if ( nearSpawn || nearStair || nearTunnelCenter ) continue;
+
+					let insideSolid = false;
+					for ( let c = 0; c < worldColliders.length; c ++ ) {
+
+						const box = worldColliders[ c ];
+						if ( px > box.minX - 24 && px < box.maxX + 24 && pz > box.minZ - 24 && pz < box.maxZ + 24 ) {
+
+							insideSolid = true;
+							break;
+
+						}
+
+					}
+					if ( insideSolid ) continue;
+
+					const py = getTerrainHeightAt( px, pz );
+					const scale = 0.85 + r3 * 1.15;
+
+					if ( i % 3 === 0 ) {
+
+						createDryShrub( px, py - 1, pz, scale, i * 3.7, branchMat, dryLeafMat );
+
+					} else {
+
+						createDryGrassTuft( px, py - 1, pz, scale * 1.15, i * 5.3, dryLeafMat );
+
+					}
+
+					if ( i % 2 === 0 ) {
+
+						const ox = px + ( seededRandom( i * 13.5 ) - 0.5 ) * 85;
+						const oz = pz + ( seededRandom( i * 19.9 ) - 0.5 ) * 85;
+						createSmallPebble( ox, getTerrainHeightAt( ox, oz ), oz, 5 + r3 * 9, pebbleMat, i * 7.1 );
+
+					}
+
+				}
+
+			}
+
+			function buildHorizonHills( hillMat ) {
+
+				const hills = [
+					{ x: - 2500, z: - 2100, rx: 950, h: 420, rz: 720, s: 1.2 },
+					{ x: - 1350, z: - 2550, rx: 1050, h: 520, rz: 780, s: 2.1 },
+					{ x: - 150,  z: - 2680, rx: 920, h: 380, rz: 700, s: 3.4 },
+					{ x: 1050,  z: - 2520, rx: 1120, h: 560, rz: 820, s: 4.5 },
+					{ x: 2250,  z: - 1950, rx: 980, h: 450, rz: 760, s: 5.7 },
+					{ x: 2680,  z: - 750,  rx: 1020, h: 490, rz: 790, s: 6.8 },
+					{ x: 2620,  z: 650,   rx: 960, h: 410, rz: 740, s: 7.9 },
+					{ x: 2150,  z: 1950,  rx: 1040, h: 470, rz: 780, s: 8.6 },
+					{ x: 950,   z: 2620,  rx: 980, h: 430, rz: 750, s: 9.4 },
+					{ x: - 450,  z: 2650,  rx: 920, h: 360, rz: 710, s: 10.3 },
+					{ x: - 1750, z: 2250,  rx: 1080, h: 510, rz: 810, s: 11.2 },
+					{ x: - 2620, z: 950,   rx: 990, h: 440, rz: 760, s: 12.1 },
+					{ x: - 2680, z: - 550,  rx: 1060, h: 480, rz: 800, s: 13.0 }
+				];
+
+				for ( let i = 0; i < hills.length; i ++ ) {
+
+					const h = hills[ i ];
+					createLayeredRock( h.rx, h.h, h.rz, h.x, h.z, hillMat, h.s, true, - 80, 1.45 );
+
+				}
+
+			}
+
+			function buildCombatArenaScenario() {
+
+				buildDesertSkyDome();
+
+				const groundTex = createBattleGroundTexture();
+				const rockTex = createStratifiedRockTexture( '#75482f', '#945d3e', '#4d2d1c', 1.4 );
+				const darkRockTex = createStratifiedRockTexture( '#5c3723', '#784930', '#3d2315', 3.7 );
+				const mesaTopTex = createMesaSurfaceTexture();
+				const hillTex = createStratifiedRockTexture( '#b57b52', '#c98f64', '#8c5938', 6.2 );
+
+				const terrainMat = new THREE.MeshStandardMaterial( {
+					map: groundTex,
+					roughness: 0.9,
+					metalness: 0.05
+				} );
+
+				const rockMat = new THREE.MeshStandardMaterial( {
+					map: rockTex,
+					roughness: 0.85,
+					metalness: 0.08
+				} );
+
+				const darkRockMat = new THREE.MeshStandardMaterial( {
+					map: darkRockTex,
+					roughness: 0.88,
+					metalness: 0.1
+				} );
+
+				const mesaTopMat = new THREE.MeshStandardMaterial( {
+					map: mesaTopTex,
+					roughness: 0.88,
+					metalness: 0.04
+				} );
+
+				const hillMat = new THREE.MeshStandardMaterial( {
+					map: hillTex,
+					roughness: 0.94,
+					metalness: 0.03
+				} );
+
+				const dryBranchMat = new THREE.MeshStandardMaterial( {
+					color: 0x593a24,
+					roughness: 0.92,
+					metalness: 0.02
+				} );
+
+				const dryLeafMat = new THREE.MeshStandardMaterial( {
+					color: 0xb88b52,
+					roughness: 0.88,
+					metalness: 0.02
+				} );
+
+				const pebbleMat = new THREE.MeshStandardMaterial( {
+					color: 0x7c5035,
+					roughness: 0.9,
+					metalness: 0.05
+				} );
+
+				const terrainGeo = new THREE.PlaneGeometry( 4600, 4600, 180, 180 );
+				terrainGeo.rotateX( - Math.PI / 2 );
+				const pos = terrainGeo.attributes.position;
+				for ( let i = 0; i < pos.count; i ++ ) {
+
+					const vx = pos.getX( i );
+					const vz = pos.getZ( i );
+					pos.setY( i, getTerrainHeightAt( vx, vz ) );
+
+				}
+				terrainGeo.computeVertexNormals();
+
+				const terrain = new THREE.Mesh( terrainGeo, terrainMat );
+				terrain.receiveShadow = true;
+				scene.add( terrain );
+
+				buildHorizonHills( hillMat );
+
+				createLayeredRock( 68, 225, 60, - 180, - 340, darkRockMat, 1.2, true );
+				createLayeredRock( 76, 255, 66, 230, - 520, darkRockMat, 2.5, true );
+				createLayeredRock( 64, 205, 56, 40, - 790, darkRockMat, 3.8, true );
+				createLayeredRock( 80, 270, 68, 310, - 160, darkRockMat, 4.9, true );
+
+				createNaturalRockTunnel( 820, - 360, - 0.22, 280, 250, 620, darkRockMat, mesaTopMat, 7.1 );
+				createLShapedSecondFloor( MESA_TOP_Y, darkRockMat, mesaTopMat, rockMat, dryBranchMat, dryLeafMat, 8.4 );
+
+				createLayeredRock( 310, 430, 265, - 1560, - 1520, rockMat, 6.7, true );
+				createLayeredRock( 290, 400, 250, 1460, 440, rockMat, 7.8, true );
+				createLayeredRock( 250, 340, 220, 660, 1280, rockMat, 8.9, true );
+				createLayeredRock( 240, 320, 210, - 920, 1240, rockMat, 10.1, true );
+
+				populateDesertFloraAndDetails( dryBranchMat, dryLeafMat, pebbleMat );
+
+			}
+
+			// =========================================================================
+			// COLISIONES, LÍMITE DE MONTAÑAS Y SPAWN DE ENEMIGOS
+			// =========================================================================
+			function getSupportHeightAt( x, z, currentY ) {
+
+				let highestY = getTerrainHeightAt( x, z );
+				const supportRadius = PLAYER_RADIUS * 0.72;
+
+				for ( let i = 0; i < worldColliders.length; i ++ ) {
+
+					const box = worldColliders[ i ];
+					const insideX = ( x + supportRadius ) > box.minX && ( x - supportRadius ) < box.maxX;
+					const insideZ = ( z + supportRadius ) > box.minZ && ( z - supportRadius ) < box.maxZ;
+
+					if ( insideX && insideZ ) {
+
+						if ( box.maxY <= currentY + STEP_CLIMB_HEIGHT && box.maxY > highestY ) {
+
+							highestY = box.maxY;
+
+						}
+
+					}
+
+				}
+
+				return highestY;
+
+			}
+
+			function collidesHorizontally( x, y, z, radius = PLAYER_RADIUS, groundedFlag = isGrounded ) {
+
+				const footClearance = y + ( groundedFlag ? STEP_CLIMB_HEIGHT : 6 );
+				const headHeight = y + PLAYER_HEIGHT;
+
+				for ( let i = 0; i < worldColliders.length; i ++ ) {
+
+					const box = worldColliders[ i ];
+
+					if ( headHeight <= box.minY || footClearance >= box.maxY ) {
+
+						continue;
+
+					}
+
+					const overlapX = ( x + radius ) > box.minX && ( x - radius ) < box.maxX;
+					const overlapZ = ( z + radius ) > box.minZ && ( z - radius ) < box.maxZ;
+
+					if ( overlapX && overlapZ ) {
+
+						return true;
+
+					}
+
+				}
+
+				return false;
+
+			}
+
+			function resolveStuckInsideCollider( x, y, z, radius, groundedFlag ) {
+
+				let outX = x;
+				let outZ = z;
+				const footClearance = y + ( groundedFlag ? STEP_CLIMB_HEIGHT : 6 );
+				const headHeight = y + PLAYER_HEIGHT;
+
+				for ( let i = 0; i < worldColliders.length; i ++ ) {
+
+					const box = worldColliders[ i ];
+					if ( headHeight <= box.minY || footClearance >= box.maxY ) continue;
+
+					const overlapX = ( outX + radius ) > box.minX && ( outX - radius ) < box.maxX;
+					const overlapZ = ( outZ + radius ) > box.minZ && ( outZ - radius ) < box.maxZ;
+
+					if ( overlapX && overlapZ ) {
+
+						const penLeft = Math.abs( ( outX + radius ) - box.minX );
+						const penRight = Math.abs( box.maxX - ( outX - radius ) );
+						const penFront = Math.abs( ( outZ + radius ) - box.minZ );
+						const penBack = Math.abs( box.maxZ - ( outZ - radius ) );
+						const minPen = Math.min( penLeft, penRight, penFront, penBack );
+
+						if ( minPen === penLeft ) outX = box.minX - radius - 2;
+						else if ( minPen === penRight ) outX = box.maxX + radius + 2;
+						else if ( minPen === penFront ) outZ = box.minZ - radius - 2;
+						else outZ = box.maxZ + radius + 2;
+
+					}
+
+				}
+
+				const radialDist = Math.hypot( outX, outZ );
+				const maxAllowed = MAP_BOUNDARY_RADIUS - radius;
+				if ( radialDist > maxAllowed ) {
+
+					const scale = maxAllowed / ( radialDist || 1 );
+					outX *= scale;
+					outZ *= scale;
+
+				}
+
+				return { x: outX, z: outZ };
+
+			}
+
+			function isInsideMesaFootprint( x, z, margin = 45 ) {
+
+				const inWestWing = ( x >= - 1650 + margin && x <= - 920 - margin && z >= - 1650 + margin && z <= 260 - margin );
+				const inNorthWing = ( x >= - 1650 + margin && x <= - 220 - margin && z >= - 1650 + margin && z <= - 1040 - margin );
+				return inWestWing || inNorthWing;
+
+			}
+
+			function isOpenMesaGround( x, z, radius = 28 ) {
+
+				if ( ! isInsideMesaFootprint( x, z, 65 ) ) return false;
+				return ! collidesHorizontally( x, MESA_TOP_Y, z, radius + 22, true );
+
+			}
+
+			function isOpenArenaGround( x, z, radius = 32 ) {
+
+				if ( Math.hypot( x, z ) > MAP_BOUNDARY_RADIUS - 160 ) return false;
+				if ( Math.abs( x ) > 1420 || Math.abs( z ) > 1420 ) return false;
+				if ( x < - 850 && z < - 950 ) return false;
+
+				const groundY = getTerrainHeightAt( x, z );
+				if ( collidesHorizontally( x, groundY, z, radius + 28, true ) ) return false;
+
+				const checkDirs = [
+					[ 75, 0 ], [ - 75, 0 ], [ 0, 75 ], [ 0, - 75 ]
+				];
+				let freeDirs = 0;
+				for ( let d = 0; d < checkDirs.length; d ++ ) {
+
+					const cx = x + checkDirs[ d ][ 0 ];
+					const cz = z + checkDirs[ d ][ 1 ];
+					if ( ! collidesHorizontally( cx, getTerrainHeightAt( cx, cz ), cz, radius + 14, true ) ) {
+
+						freeDirs ++;
+
+					}
+
+				}
+				return freeDirs >= 3;
+
+			}
+
+			function isFarFromExistingEnemies( x, z, y, minSpacing = 145 ) {
+
+				for ( let i = 0; i < enemies.length; i ++ ) {
+
+					const e = enemies[ i ];
+					if ( ! e.alive && ! e.dying ) continue;
+					if ( Math.abs( e.mesh.position.y - y ) > 130 ) continue;
+					const dist = Math.hypot( e.mesh.position.x - x, e.mesh.position.z - z );
+					if ( dist < minSpacing ) {
+
+						return false;
+
+					}
+
+				}
+				return true;
+
+			}
+
+			function findSafeSpawnPosition( desiredX, desiredZ, radius = 32, onMesa = false ) {
+
+				const pX = playerRig ? playerRig.position.x : 0;
+				const pY = playerRig ? playerRig.position.y : 0;
+				const pZ = playerRig ? playerRig.position.z : 140;
+
+				if ( onMesa ) {
+
+					const mesaCandidates = [ { x: desiredX, z: desiredZ } ];
+					const radii = [ 90, 170, 260, 360 ];
+					for ( let rIdx = 0; rIdx < radii.length; rIdx ++ ) {
+
+						const rad = radii[ rIdx ];
+						for ( let s = 0; s < 18; s ++ ) {
+
+							const ang = ( s / 18 ) * Math.PI * 2 + rIdx * 0.35;
+							mesaCandidates.push( {
+								x: desiredX + Math.cos( ang ) * rad,
+								z: desiredZ + Math.sin( ang ) * rad
+							} );
+
+						}
+
+					}
+
+					for ( let pass = 0; pass < 2; pass ++ ) {
+
+						const spacing = pass === 0 ? 150 : 95;
+						for ( let i = 0; i < mesaCandidates.length; i ++ ) {
+
+							const cand = mesaCandidates[ i ];
+							if (
+								isOpenMesaGround( cand.x, cand.z, radius ) &&
+								isFarFromExistingEnemies( cand.x, cand.z, MESA_TOP_Y, spacing ) &&
+								( Math.abs( pY - MESA_TOP_Y ) > 120 || Math.hypot( cand.x - pX, cand.z - pZ ) > 240 )
+							) {
+
+								return { x: cand.x, z: cand.z, y: MESA_TOP_Y };
+
+							}
+
+						}
+
+					}
+
+					return { x: - 1220, z: - 250, y: MESA_TOP_Y };
+
+				}
+
+				const candidates = [ { x: desiredX, z: desiredZ } ];
+				const ringRadii = [ 110, 200, 310, 440, 580, 740 ];
+
+				for ( let rIdx = 0; rIdx < ringRadii.length; rIdx ++ ) {
+
+					const rad = ringRadii[ rIdx ];
+					const samples = 20;
+					for ( let s = 0; s < samples; s ++ ) {
+
+						const ang = ( s / samples ) * Math.PI * 2 + rIdx * 0.22;
+						candidates.push( {
+							x: desiredX + Math.cos( ang ) * rad,
+							z: desiredZ + Math.sin( ang ) * rad
+						} );
+
+					}
+
+				}
+
+				for ( let pass = 0; pass < 2; pass ++ ) {
+
+					const spacing = pass === 0 ? 165 : 105;
+					for ( let i = 0; i < candidates.length; i ++ ) {
+
+						const cand = candidates[ i ];
+						const gy = getTerrainHeightAt( cand.x, cand.z );
+						const farFromPlayer = Math.hypot( cand.x - pX, cand.z - pZ ) > 320;
+						if (
+							farFromPlayer &&
+							isOpenArenaGround( cand.x, cand.z, radius ) &&
+							isFarFromExistingEnemies( cand.x, cand.z, gy, spacing )
+						) {
+
+							return { x: cand.x, z: cand.z, y: gy };
+
+						}
+
+					}
+
+				}
+
+				const fallbackAngle = ( enemies.length + 1 ) * 1.37;
+				const fallbackDist = 520 + ( enemies.length % 4 ) * 160;
+				const fx = THREE.MathUtils.clamp( Math.cos( fallbackAngle ) * fallbackDist, - 1250, 1250 );
+				const fz = THREE.MathUtils.clamp( Math.sin( fallbackAngle ) * fallbackDist, - 1250, 1250 );
+				return { x: fx, z: fz, y: getTerrainHeightAt( fx, fz ) };
+
+			}
+
+			function getCeilingHeightAt( x, z, currentY ) {
+
+				let lowestCeiling = Infinity;
+				const supportRadius = PLAYER_RADIUS * 0.72;
+
+				for ( let i = 0; i < worldColliders.length; i ++ ) {
+
+					const box = worldColliders[ i ];
+					const insideX = ( x + supportRadius ) > box.minX && ( x - supportRadius ) < box.maxX;
+					const insideZ = ( z + supportRadius ) > box.minZ && ( z - supportRadius ) < box.maxZ;
+
+					if ( insideX && insideZ && box.minY >= currentY + PLAYER_HEIGHT * 0.5 ) {
+
+						if ( box.minY < lowestCeiling ) {
+
+							lowestCeiling = box.minY;
+
+						}
+
+					}
+
+				}
+
+				return lowestCeiling;
+
+			}
+
+			function moveEntityWithCollisions( entityMesh, stateObj, moveX, moveZ, delta, radius = PLAYER_RADIUS ) {
+
+				if ( ! entityMesh ) return;
+
+				const currentX = entityMesh.position.x;
+				const currentY = entityMesh.position.y;
+				const currentZ = entityMesh.position.z;
+
+				let nextX = currentX + moveX;
+				if ( collidesHorizontally( nextX, currentY, currentZ, radius, stateObj.isGrounded ) ) {
+
+					nextX = currentX;
+
+				}
+
+				let nextZ = currentZ + moveZ;
+				if ( collidesHorizontally( nextX, currentY, nextZ, radius, stateObj.isGrounded ) ) {
+
+					nextZ = currentZ;
+
+				}
+
+				const unstick = resolveStuckInsideCollider( nextX, currentY, nextZ, radius, stateObj.isGrounded );
+				entityMesh.position.x = unstick.x;
+				entityMesh.position.z = unstick.z;
+
+				const supportY = getSupportHeightAt( entityMesh.position.x, entityMesh.position.z, entityMesh.position.y );
+
+				if ( stateObj.verticalVelocity > 0 || entityMesh.position.y > supportY ) {
+
+					stateObj.isGrounded = false;
+					stateObj.verticalVelocity -= GRAVITY * delta;
+					let nextY = entityMesh.position.y + stateObj.verticalVelocity * delta;
+
+					if ( stateObj.verticalVelocity > 0 ) {
+
+						const ceilingY = getCeilingHeightAt( entityMesh.position.x, entityMesh.position.z, entityMesh.position.y );
+						if ( nextY + PLAYER_HEIGHT > ceilingY ) {
+
+							nextY = ceilingY - PLAYER_HEIGHT;
+							stateObj.verticalVelocity = 0;
+
+						}
+
+					}
+
+					const landingY = getSupportHeightAt( entityMesh.position.x, entityMesh.position.z, Math.max( entityMesh.position.y, nextY ) );
+					if ( nextY <= landingY && stateObj.verticalVelocity <= 0 ) {
+
+						entityMesh.position.y = landingY;
+						stateObj.verticalVelocity = 0;
+						stateObj.isGrounded = true;
+
+					} else {
+
+						entityMesh.position.y = nextY;
+
+					}
+
+				} else {
+
+					entityMesh.position.y = supportY;
+					stateObj.verticalVelocity = 0;
+					stateObj.isGrounded = true;
+
+				}
+
+			}
+
+			// =========================================================================
+			// PROYECTILES 3D + APUNTADO Y DISPARO EN 1RA PERSONA Y VR
+			// =========================================================================
+			function disposeProjectileMesh( mesh ) {
+
+				scene.remove( mesh );
+				mesh.traverse( function ( child ) {
+
+					if ( child.isMesh ) {
+
+						if ( child.geometry ) child.geometry.dispose();
+						if ( child.material ) child.material.dispose();
+
+					}
+
+				} );
+
+			}
+
+			function buildPlayerProjectileMesh( weaponId, colorHex ) {
+
+				const projGroup = new THREE.Group();
+
+				if ( weaponId === 'plasma_mk4' ) {
+
+					const boltGeo = new THREE.CylinderGeometry( 4.2, 4.2, 34, 12 );
+					boltGeo.rotateX( Math.PI / 2 );
+					const boltMat = new THREE.MeshBasicMaterial( { color: 0xffffff } );
+					const boltMesh = new THREE.Mesh( boltGeo, boltMat );
+					projGroup.add( boltMesh );
+
+					const sheathGeo = new THREE.CylinderGeometry( 8.5, 5.0, 48, 12 );
+					sheathGeo.rotateX( Math.PI / 2 );
+					const sheathMat = new THREE.MeshBasicMaterial( {
+						color: colorHex,
+						transparent: true,
+						opacity: 0.58
+					} );
+					const sheathMesh = new THREE.Mesh( sheathGeo, sheathMat );
+					sheathMesh.position.z = - 5;
+					projGroup.add( sheathMesh );
+
+					const ringGeo = new THREE.TorusGeometry( 9.5, 1.4, 8, 18 );
+					const ringMat = new THREE.MeshBasicMaterial( {
+						color: colorHex,
+						transparent: true,
+						opacity: 0.72
+					} );
+					const ringMesh = new THREE.Mesh( ringGeo, ringMat );
+					ringMesh.position.z = 8;
+					projGroup.add( ringMesh );
+
+				} else if ( weaponId === 'desert_shotgun' ) {
+
+					const slugGeo = new THREE.CylinderGeometry( 3.4, 2.2, 20, 10 );
+					slugGeo.rotateX( Math.PI / 2 );
+					const slugMat = new THREE.MeshBasicMaterial( { color: 0xfff5d6 } );
+					const slugMesh = new THREE.Mesh( slugGeo, slugMat );
+					projGroup.add( slugMesh );
+
+					const tailGeo = new THREE.ConeGeometry( 5.2, 24, 10 );
+					tailGeo.rotateX( - Math.PI / 2 );
+					const tailMat = new THREE.MeshBasicMaterial( {
+						color: colorHex,
+						transparent: true,
+						opacity: 0.52
+					} );
+					const tailMesh = new THREE.Mesh( tailGeo, tailMat );
+					tailMesh.position.z = - 11;
+					projGroup.add( tailMesh );
+
+				} else if ( weaponId === 'tactical_carbine' ) {
+
+					const tracerGeo = new THREE.CylinderGeometry( 2.5, 2.5, 32, 10 );
+					tracerGeo.rotateX( Math.PI / 2 );
+					const tracerMat = new THREE.MeshBasicMaterial( { color: 0xffffff } );
+					const tracerMesh = new THREE.Mesh( tracerGeo, tracerMat );
+					projGroup.add( tracerMesh );
+
+					const glowGeo = new THREE.ConeGeometry( 5.0, 38, 10 );
+					glowGeo.rotateX( - Math.PI / 2 );
+					const glowMat = new THREE.MeshBasicMaterial( {
+						color: colorHex,
+						transparent: true,
+						opacity: 0.5
+					} );
+					const glowMesh = new THREE.Mesh( glowGeo, glowMat );
+					glowMesh.position.z = - 16;
+					projGroup.add( glowMesh );
+
+				} else {
+
+					const coreGeo = new THREE.CylinderGeometry( 2.3, 2.3, 28, 10 );
+					coreGeo.rotateX( Math.PI / 2 );
+					const coreMat = new THREE.MeshBasicMaterial( { color: 0xfffbe6 } );
+					const coreMesh = new THREE.Mesh( coreGeo, coreMat );
+					projGroup.add( coreMesh );
+
+					const trailGeo = new THREE.ConeGeometry( 4.4, 30, 10 );
+					trailGeo.rotateX( - Math.PI / 2 );
+					const trailMat = new THREE.MeshBasicMaterial( {
+						color: colorHex,
+						transparent: true,
+						opacity: 0.45
+					} );
+					const trailMesh = new THREE.Mesh( trailGeo, trailMat );
+					trailMesh.position.z = - 13;
+					projGroup.add( trailMesh );
+
+				}
+
+				return projGroup;
+
+			}
+
+			function spawnProjectile( origin, direction, speed, damage, fromPlayer, colorHex = 0xff5500, weaponId = 'starter_rifle' ) {
+
+				const dir = direction.clone().normalize();
+				let mesh;
+
+				if ( fromPlayer ) {
+
+					mesh = buildPlayerProjectileMesh( weaponId, colorHex );
+
+				} else {
+
+					const orbGroup = new THREE.Group();
+
+					const coreGeo = new THREE.SphereGeometry( 12, 16, 16 );
+					const coreMat = new THREE.MeshBasicMaterial( { color: 0xfff0ff } );
+					const coreMesh = new THREE.Mesh( coreGeo, coreMat );
+					orbGroup.add( coreMesh );
+
+					const glowGeo = new THREE.SphereGeometry( 20, 16, 16 );
+					const glowMat = new THREE.MeshBasicMaterial( {
+						color: colorHex,
+						transparent: true,
+						opacity: 0.52
+					} );
+					const glowMesh = new THREE.Mesh( glowGeo, glowMat );
+					orbGroup.add( glowMesh );
+
+					mesh = orbGroup;
+
+				}
+
+				mesh.position.copy( origin );
+				mesh.lookAt( origin.x + dir.x, origin.y + dir.y, origin.z + dir.z );
+				scene.add( mesh );
+
+				projectiles.push( {
+					mesh,
+					velocity: dir.multiplyScalar( speed ),
+					damage,
+					fromPlayer,
+					weaponId,
+					life: 2.8
+				} );
+
+			}
+
+			function computeAimOriginAndDirection() {
+
+				if ( isInVRSession && controllerRight ) {
+
+					controllerRight.updateWorldMatrix( true, false );
+					_tempOrigin.setFromMatrixPosition( controllerRight.matrixWorld );
+					_tempDir.set( 0, 0, - 1 ).transformDirection( controllerRight.matrixWorld ).normalize();
+
+					if ( twoHandStabilityFactor > 0.01 && controllerLeft ) {
+
+						controllerLeft.updateWorldMatrix( true, false );
+						_tempLeftPos.setFromMatrixPosition( controllerLeft.matrixWorld );
+						if ( _tempOrigin.distanceToSquared( _tempLeftPos ) > 0.0001 ) {
+
+							_tempToLeft.subVectors( _tempLeftPos, _tempOrigin ).normalize();
+							_tempDir.lerp( _tempToLeft, twoHandStabilityFactor * 0.45 ).normalize();
+
+						}
+
+					}
+
+				} else {
+
+					camera.updateWorldMatrix( true, false );
+					_raycaster.setFromCamera( _centerNDC, camera );
+					_tempOrigin.copy( _raycaster.ray.origin );
+					_tempDir.copy( _raycaster.ray.direction );
+
+				}
+
+				const rayOrigin = _tempOrigin;
+				const rayDir = _tempDir;
+				let bestDist = 1800;
+				const targetPoint = new THREE.Vector3().copy( rayOrigin ).addScaledVector( rayDir, bestDist );
+
+				const ray = new THREE.Ray( rayOrigin, rayDir );
+
+				for ( let c = 0; c < worldColliders.length; c ++ ) {
+
+					const box = worldColliders[ c ];
+					_tempMin.set( box.minX, box.minY, box.minZ );
+					_tempMax.set( box.maxX, box.maxY, box.maxZ );
+					_tempBox.set( _tempMin, _tempMax );
+					if ( ray.intersectBox( _tempBox, _tempHit ) ) {
+
+						const d = rayOrigin.distanceTo( _tempHit );
+						if ( d > 20 && d < bestDist ) {
+
+							bestDist = d;
+							targetPoint.copy( _tempHit );
+
+						}
+
+					}
+
+				}
+
+				for ( let e = 0; e < enemies.length; e ++ ) {
+
+					const enemy = enemies[ e ];
+					if ( ! enemy.alive || enemy.dying ) continue;
+
+					_tempCenter.set(
+						enemy.mesh.position.x,
+						enemy.mesh.position.y + 115,
+						enemy.mesh.position.z
+					);
+					_tempSphere.set( _tempCenter, 58 );
+					if ( ray.intersectSphere( _tempSphere, _tempHit ) ) {
+
+						const d = rayOrigin.distanceTo( _tempHit );
+						if ( d > 20 && d < bestDist ) {
+
+							bestDist = d;
+							targetPoint.copy( _tempHit );
+
+						}
+
+					}
+
+				}
+
+				const spawnOrigin = new THREE.Vector3().copy( rayOrigin ).addScaledVector( rayDir, 28 );
+				const aimDir = targetPoint.sub( spawnOrigin ).normalize();
+
+				if ( isInVRSession && vrAimDot ) {
+
+					vrAimDot.visible = true;
+					vrAimDot.position.copy( rayOrigin ).addScaledVector( rayDir, Math.min( bestDist, 450 ) );
+
+				}
+
+				return { origin: spawnOrigin, dir: aimDir };
+
+			}
+
+			function firePlayerShot() {
+
+				if ( ! playerRig || playerDying || gameOver || ! gameStarted || isPaused || isShopOpen || playerShotCooldown > 0 ) return;
+
+				const weapon = getEquippedWeapon();
+				playerShotCooldown = isAiming ? weapon.aimCooldown : weapon.cooldown;
+				firingAnimTimer = Math.min( 0.22, Math.max( 0.1, playerShotCooldown + 0.03 ) );
+
+				updateWeaponMountTransform();
+				updateCrosshairState();
+
+				const { origin, dir: baseDir } = computeAimOriginAndDirection();
+				const speed = isAiming ? weapon.aimBulletSpeed : weapon.bulletSpeed;
+				const damage = weapon.damage + ( isAiming ? weapon.aimBonusDamage : 0 );
+				const colorHex = isAiming ? weapon.aimColor : weapon.color;
+
+				const stabilityMultiplier = isInVRSession ? ( 1 - twoHandStabilityFactor * 0.75 ) : 1.0;
+				const pellets = Math.max( 1, weapon.pellets || 1 );
+				const baseSpread = isAiming ? ( weapon.spread || 0 ) * 0.55 : ( weapon.spread || 0 );
+				const spread = baseSpread * stabilityMultiplier;
+
+				for ( let p = 0; p < pellets; p ++ ) {
+
+					const shotDir = baseDir.clone();
+					if ( pellets > 1 || spread > 0 ) {
+
+						const offsetYaw = ( Math.random() - 0.5 ) * spread * 2;
+						const offsetPitch = ( Math.random() - 0.5 ) * spread * 1.4;
+						shotDir.applyAxisAngle( new THREE.Vector3( 0, 1, 0 ), offsetYaw );
+						shotDir.applyAxisAngle( new THREE.Vector3( 1, 0, 0 ), offsetPitch );
+
+					}
+					spawnProjectile( origin, shotDir, speed, damage, true, colorHex, weapon.id );
+
+				}
+
+			}
+
+			function updateShootingState( delta ) {
+
+				if ( playerShotCooldown > 0 ) {
+
+					playerShotCooldown = Math.max( 0, playerShotCooldown - delta );
+
+				}
+
+				if ( firingAnimTimer > 0 ) {
+
+					firingAnimTimer = Math.max( 0, firingAnimTimer - delta );
+
+				}
+
+				if ( gameStarted && ! isPaused && ! isShopOpen && ! playerDying && ! gameOver && ! isHurricaneActive ) {
+
+					if ( isLeftMouseDown || isRightMouseDown || isVRTriggerDown || keys.fireKey ) {
+
+						firePlayerShot();
+
+					}
+
+				}
+
+				updateCrosshairState();
+
+			}
+
+			function updateProjectiles( delta ) {
+
+				for ( let i = projectiles.length - 1; i >= 0; i -- ) {
+
+					const p = projectiles[ i ];
+					p.life -= delta;
+					p.mesh.position.addScaledVector( p.velocity, delta );
+
+					if ( p.fromPlayer && p.weaponId === 'plasma_mk4' && p.mesh.children.length > 2 ) {
+
+						p.mesh.children[ 2 ].rotation.z += 16 * delta;
+
+					}
+
+					let hitSomething = false;
+					const pos = p.mesh.position;
+
+					if ( pos.y <= getTerrainHeightAt( pos.x, pos.z ) || Math.hypot( pos.x, pos.z ) > MAP_BOUNDARY_RADIUS + 260 ) {
+
+						hitSomething = true;
+
+					}
+
+					if ( ! hitSomething ) {
+
+						for ( let c = 0; c < worldColliders.length; c ++ ) {
+
+							const box = worldColliders[ c ];
+							if (
+								pos.x >= box.minX && pos.x <= box.maxX &&
+								pos.y >= box.minY && pos.y <= box.maxY &&
+								pos.z >= box.minZ && pos.z <= box.maxZ
+							) {
+
+								hitSomething = true;
+								break;
+
+							}
+
+						}
+
+					}
+
+					if ( ! hitSomething && p.fromPlayer ) {
+
+						for ( let e = 0; e < enemies.length; e ++ ) {
+
+							const enemy = enemies[ e ];
+							if ( ! enemy.alive || enemy.dying ) continue;
+
+							const dx = pos.x - enemy.mesh.position.x;
+							const dz = pos.z - enemy.mesh.position.z;
+							const horizDist = Math.hypot( dx, dz );
+							const withinY = pos.y >= enemy.mesh.position.y - 10 && pos.y <= enemy.mesh.position.y + 185;
+
+							if ( horizDist <= 48 && withinY ) {
+
+								damageEnemy( enemy, p.damage );
+								hitSomething = true;
+								break;
+
+							}
+
+						}
+
+					} else if ( ! hitSomething && ! p.fromPlayer && playerRig && ! playerDying && ! gameOver ) {
+
+						const dx = pos.x - playerRig.position.x;
+						const dz = pos.z - playerRig.position.z;
+						const horizDist = Math.hypot( dx, dz );
+						const withinY = pos.y >= playerRig.position.y && pos.y <= playerRig.position.y + PLAYER_HEIGHT;
+
+						if ( horizDist <= 42 && withinY ) {
+
+							if ( ! isHurricaneActive ) {
+
+								damagePlayer( p.damage );
+
+							}
+							hitSomething = true;
+
+						}
+
+					}
+
+					if ( hitSomething || p.life <= 0 ) {
+
+						disposeProjectileMesh( p.mesh );
+						projectiles.splice( i, 1 );
+
+					}
+
+				}
+
+			}
+
+			// =========================================================================
+			// SKINS/TEXTURAS ORIGINALES DEL FBX (ENEMIGOS Y MODELO 1.ª PERSONA)
+			// =========================================================================
+			function prepareOriginalFBXMaterials( mesh ) {
+
+				mesh.traverse( function ( child ) {
+
+					if ( child.isMesh ) {
+
+						child.castShadow = true;
+						child.receiveShadow = true;
+
+						const mats = Array.isArray( child.material ) ? child.material : [ child.material ];
+						const clonedMats = mats.map( function ( m ) {
+
+							if ( ! m ) return m;
+							const matClone = m.clone();
+
+							if ( matClone.map ) {
+
+								matClone.map.colorSpace = THREE.SRGBColorSpace;
+								matClone.map.needsUpdate = true;
+
+							}
+
+							if ( matClone.map && matClone.color && matClone.color.r === 0 && matClone.color.g === 0 && matClone.color.b === 0 ) {
+
+								matClone.color.setHex( 0xffffff );
+
+							}
+
+							matClone.transparent = false;
+							matClone.opacity = 1;
+							matClone.needsUpdate = true;
+							return matClone;
+
+						} );
+
+						child.material = Array.isArray( child.material ) ? clonedMats : clonedMats[ 0 ];
+
+					}
+
+				} );
+
+			}
+
+			function setEnemyHitFlash( mesh, active ) {
+
+				mesh.traverse( function ( child ) {
+
+					if ( child.isMesh && child.material ) {
+
+						const mats = Array.isArray( child.material ) ? child.material : [ child.material ];
+						mats.forEach( function ( m ) {
+
+							if ( m && m.emissive ) {
+
+								m.emissive.setHex( active ? 0x662200 : 0x000000 );
+
+							}
+
+						} );
+
+					}
+
+				} );
+
+			}
+
+			function setEnemyAnimation( enemy, animName, loopOnce = false ) {
+
+				if ( ! enemy.mixer || enemy.currentAnim === animName ) return;
+
+				const clipMap = {
+					'run': enemyClips.run || enemyClips.idle,
+					'punch': enemyClips.punch || enemyClips.run || enemyClips.idle,
+					'jumpAttack': enemyClips.jumpAttack || enemyClips.run || enemyClips.idle,
+					'shootArrow': enemyClips.shootArrow || enemyClips.idle,
+					'death': enemyClips.death || enemyClips.idle,
+					'idle': enemyClips.idle || enemyClips.run
+				};
+
+				const clip = clipMap[ animName ];
+				if ( ! clip ) return;
+
+				if ( enemy.activeAction ) {
+
+					enemy.activeAction.stop();
+
+				}
+
+				const action = enemy.mixer.clipAction( clip );
+				action.reset();
+				action.setLoop( loopOnce ? THREE.LoopOnce : THREE.LoopRepeat, loopOnce ? 1 : Infinity );
+				action.clampWhenFinished = loopOnce;
+				action.setEffectiveWeight( 1 );
+				action.play();
+
+				enemy.activeAction = action;
+				enemy.currentAnim = animName;
+
+			}
+
+			function createEnemyInstance( type, desiredX, desiredZ, onMesa = false, roundNumber = 1 ) {
+
+				const isRanged = type === 'ranged';
+				const sourceModel = isRanged
+					? ( rangedBaseModel || meleeBaseModel || object )
+					: ( meleeBaseModel || rangedBaseModel || object );
+
+				if ( ! sourceModel ) return null;
+
+				const mesh = SkeletonUtils.clone( sourceModel );
+				const radius = isRanged ? 34 : 38;
+
+				prepareOriginalFBXMaterials( mesh );
+
+				const safePos = findSafeSpawnPosition( desiredX, desiredZ, radius, onMesa );
+				mesh.position.set( safePos.x, safePos.y, safePos.z );
+
+				if ( playerRig ) {
+
+					mesh.rotation.y = Math.atan2( playerRig.position.x - safePos.x, playerRig.position.z - safePos.z );
+
+				}
+
+				scene.add( mesh );
+
+				const baseHp = isRanged ? 85 : 135;
+				const scaledHp = Math.round( baseHp * getRoundHpMultiplier( roundNumber ) );
+
+				const mixerEnemy = new THREE.AnimationMixer( mesh );
+				const enemyObj = {
+					type,
+					onMesa,
+					mesh,
+					radius,
+					mixer: mixerEnemy,
+					activeAction: null,
+					currentAnim: '',
+					hp: scaledHp,
+					maxHp: scaledHp,
+					alive: true,
+					dying: false,
+					deathTimer: 0,
+					speed: isRanged ? 95 : 175,
+					detectRange: 1850,
+					preferredRange: isRanged ? ( onMesa ? 920 : 580 ) : 76,
+					attackCooldown: isRanged ? 3.2 : 1.05,
+					attackTimer: isRanged ? ( 1.1 + Math.random() * 1.4 ) : 0.6,
+					jumpCooldown: 4.5,
+					jumpTimer: 2.2,
+					actionLockTimer: 0,
+					isJumpAttacking: false,
+					jumpDealtDamage: false,
+					jumpTarget: new THREE.Vector3(),
+					verticalVelocity: 0,
+					isGrounded: true,
+					hitFlashTimer: 0
+				};
+
+				mixerEnemy.addEventListener( 'finished', function () {
+
+					if ( enemyObj.dying ) return;
+					if ( ! enemyObj.alive ) return;
+					enemyObj.actionLockTimer = 0;
+					enemyObj.isJumpAttacking = false;
+					setEnemyAnimation( enemyObj, enemyObj.type === 'ranged' ? 'idle' : 'run', false );
+
+				} );
+
+				setEnemyAnimation( enemyObj, isRanged ? 'idle' : 'run', false );
+				enemies.push( enemyObj );
+				return enemyObj;
+
+			}
+
+			function clearEnemiesAndProjectiles() {
+
+				for ( let i = 0; i < enemies.length; i ++ ) {
+
+					if ( enemies[ i ].mesh ) {
+
+						scene.remove( enemies[ i ].mesh );
+
+					}
+
+				}
+				enemies.length = 0;
+
+				for ( let i = 0; i < projectiles.length; i ++ ) {
+
+					disposeProjectileMesh( projectiles[ i ].mesh );
+
+				}
+				projectiles.length = 0;
+
+			}
+
+			function spawnWaveEnemies( roundNumber = 1 ) {
+
+				clearEnemiesAndProjectiles();
+
+				const totalEnemies = getRoundEnemyCount( roundNumber );
+
+				const groundMeleeSpawns = [
+					{ x: - 380, z: - 580 },
+					{ x: 420,   z: - 700 },
+					{ x: - 140, z: - 1120 },
+					{ x: 600,   z: - 440 },
+					{ x: - 520, z: - 880 },
+					{ x: 240,   z: - 1300 },
+					{ x: 740,   z: - 1040 },
+					{ x: - 280, z: - 420 }
+				];
+
+				const groundRangedSpawns = [
+					{ x: - 640, z: - 600 },
+					{ x: 680,   z: - 920 },
+					{ x: 480,   z: - 1240 },
+					{ x: - 400, z: - 1220 }
+				];
+
+				const mesaRangedSpawns = [
+					{ x: - 1160, z: - 25 },
+					{ x: - 1185, z: - 380 },
+					{ x: - 1170, z: - 760 },
+					{ x: - 960,  z: - 1265 },
+					{ x: - 390,  z: - 1260 }
+				];
+
+				const mesaCount = Math.min( mesaRangedSpawns.length, 2 + Math.floor( ( roundNumber - 1 ) / 2 ) );
+				for ( let m = 0; m < mesaCount; m ++ ) {
+
+					const sp = mesaRangedSpawns[ m ];
+					createEnemyInstance( 'ranged', sp.x, sp.z, true, roundNumber );
+
+				}
+
+				const remaining = Math.max( 1, totalEnemies - mesaCount );
+				const groundRangedCount = Math.max( 1, Math.floor( remaining * 0.3 ) );
+				const groundMeleeCount = remaining - groundRangedCount;
+
+				for ( let i = 0; i < groundMeleeCount; i ++ ) {
+
+					const sp = groundMeleeSpawns[ i % groundMeleeSpawns.length ];
+					const spreadRing = Math.floor( i / groundMeleeSpawns.length ) * 190;
+					const angle = i * 2.1 + roundNumber * 0.45;
+					const jitterX = sp.x + Math.cos( angle ) * spreadRing;
+					const jitterZ = sp.z + Math.sin( angle ) * spreadRing;
+					createEnemyInstance( 'melee', jitterX, jitterZ, false, roundNumber );
+
+				}
+
+				for ( let j = 0; j < groundRangedCount; j ++ ) {
+
+					const sp = groundRangedSpawns[ j % groundRangedSpawns.length ];
+					const spreadRing = Math.floor( j / groundRangedSpawns.length ) * 190;
+					const angle = j * 2.4 + roundNumber * 0.65;
+					const jitterX = sp.x + Math.cos( angle ) * spreadRing;
+					const jitterZ = sp.z + Math.sin( angle ) * spreadRing;
+					createEnemyInstance( 'ranged', jitterX, jitterZ, false, roundNumber );
+
+				}
+
+				updateCombatHUD();
+
+			}
+
+			function computeEnemySeparation( currentEnemy, index ) {
+
+				let sepX = 0;
+				let sepZ = 0;
+				const desiredSep = 96;
+
+				for ( let j = 0; j < enemies.length; j ++ ) {
+
+					if ( index === j ) continue;
+					const other = enemies[ j ];
+					if ( ! other.alive && ! other.dying ) continue;
+					if ( Math.abs( other.mesh.position.y - currentEnemy.mesh.position.y ) > 120 ) continue;
+
+					let dx = currentEnemy.mesh.position.x - other.mesh.position.x;
+					let dz = currentEnemy.mesh.position.z - other.mesh.position.z;
+					let dist = Math.hypot( dx, dz );
+
+					if ( dist < 0.001 ) {
+
+						const fallbackAngle = ( index + 1 ) * 1.9 + ( j + 1 ) * 0.7;
+						dx = Math.cos( fallbackAngle );
+						dz = Math.sin( fallbackAngle );
+						dist = 0.001;
+
+					}
+
+					if ( dist < desiredSep ) {
+
+						const strength = ( desiredSep - dist ) / desiredSep;
+						sepX += ( dx / dist ) * strength * 260;
+						sepZ += ( dz / dist ) * strength * 260;
+
+					}
+
+				}
+
+				return { sepX, sepZ };
+
+			}
+
+			function updateEnemies( delta ) {
+
+				if ( ! playerRig || ! gameStarted ) return;
+
+				let removedAnyDying = false;
+
+				for ( let i = enemies.length - 1; i >= 0; i -- ) {
+
+					const e = enemies[ i ];
+
+					if ( e.dying ) {
+
+						if ( e.mixer ) e.mixer.update( delta );
+						e.deathTimer -= delta;
+						if ( e.deathTimer <= 0 ) {
+
+							scene.remove( e.mesh );
+							enemies.splice( i, 1 );
+							removedAnyDying = true;
+
+						}
+						continue;
+
+					}
+
+					if ( ! e.alive ) continue;
+
+					if ( e.hitFlashTimer > 0 ) {
+
+						e.hitFlashTimer -= delta;
+						setEnemyHitFlash( e.mesh, e.hitFlashTimer > 0 );
+
+					}
+
+					const toPlayerX = playerRig.position.x - e.mesh.position.x;
+					const toPlayerZ = playerRig.position.z - e.mesh.position.z;
+					const horizDist = Math.hypot( toPlayerX, toPlayerZ );
+					const desiredYaw = Math.atan2( toPlayerX, toPlayerZ );
+
+					if ( ! e.isJumpAttacking ) {
+
+						e.mesh.rotation.y = desiredYaw;
+
+					}
+
+					e.attackTimer = Math.max( 0, e.attackTimer - delta );
+					e.jumpTimer = Math.max( 0, e.jumpTimer - delta );
+
+					const { sepX, sepZ } = computeEnemySeparation( e, i );
+
+					if ( e.type === 'ranged' ) {
+
+						let dirX = 0;
+						let dirZ = 0;
+						let moveSpeed = 0;
+
+						if ( ! e.onMesa ) {
+
+							if ( horizDist >= e.preferredRange && horizDist < e.detectRange ) {
+
+								dirX = toPlayerX / ( horizDist || 1 );
+								dirZ = toPlayerZ / ( horizDist || 1 );
+								moveSpeed = e.speed;
+								setEnemyAnimation( e, 'run', false );
+
+							} else if ( horizDist <= 260 ) {
+
+								dirX = - toPlayerX / ( horizDist || 1 );
+								dirZ = - toPlayerZ / ( horizDist || 1 );
+								moveSpeed = e.speed * 0.7;
+								setEnemyAnimation( e, 'run', false );
+
+							} else if ( e.actionLockTimer <= 0 ) {
+
+								setEnemyAnimation( e, 'idle', false );
+
+							}
+
+						} else if ( e.actionLockTimer <= 0 ) {
+
+							setEnemyAnimation( e, 'idle', false );
+
+						}
+
+						const maxFireRange = e.onMesa ? 1750 : 1350;
+						if ( ! playerDying && ! gameOver && horizDist < maxFireRange && e.attackTimer <= 0 ) {
+
+							e.attackTimer = e.attackCooldown;
+							e.actionLockTimer = 0.85;
+							setEnemyAnimation( e, 'shootArrow', true );
+
+							const origin = new THREE.Vector3(
+								e.mesh.position.x + Math.sin( e.mesh.rotation.y ) * 30,
+								e.mesh.position.y + 125,
+								e.mesh.position.z + Math.cos( e.mesh.rotation.y ) * 30
+							);
+							const aimTarget = new THREE.Vector3(
+								playerRig.position.x,
+								playerRig.position.y + 120,
+								playerRig.position.z
+							);
+							const dir = aimTarget.sub( origin ).normalize();
+							spawnProjectile( origin, dir, 1120, 14, false, 0xd85cff );
+
+						} else if ( e.actionLockTimer > 0 ) {
+
+							e.actionLockTimer = Math.max( 0, e.actionLockTimer - delta );
+
+						}
+
+						const moveX = ( dirX * moveSpeed + sepX ) * delta;
+						const moveZ = ( dirZ * moveSpeed + sepZ ) * delta;
+						moveEntityWithCollisions( e.mesh, e, moveX, moveZ, delta, e.radius );
+
+					} else {
+
+						let moveX = 0;
+						let moveZ = 0;
+
+						if ( e.isJumpAttacking ) {
+
+							const dx = e.jumpTarget.x - e.mesh.position.x;
+							const dz = e.jumpTarget.z - e.mesh.position.z;
+							const d = Math.hypot( dx, dz );
+							if ( d > 10 ) {
+
+								moveX = ( ( dx / d ) * 430 + sepX * 0.45 ) * delta;
+								moveZ = ( ( dz / d ) * 430 + sepZ * 0.45 ) * delta;
+
+							}
+
+							moveEntityWithCollisions( e.mesh, e, moveX, moveZ, delta, e.radius );
+
+							if ( ! e.jumpDealtDamage && ! playerDying && ! gameOver ) {
+
+								const pDist = Math.hypot( playerRig.position.x - e.mesh.position.x, playerRig.position.z - e.mesh.position.z );
+								const yDiff = Math.abs( playerRig.position.y - e.mesh.position.y );
+								if ( pDist <= 95 && yDiff <= 110 ) {
+
+									e.jumpDealtDamage = true;
+									damagePlayer( 28 );
+
+								}
+
+							}
+
+							if ( e.isGrounded && e.verticalVelocity <= 0 ) {
+
+								e.isJumpAttacking = false;
+								e.actionLockTimer = 0.25;
+								setEnemyAnimation( e, 'run', false );
+
+							}
+
+						} else if ( e.actionLockTimer > 0 ) {
+
+							e.actionLockTimer = Math.max( 0, e.actionLockTimer - delta );
+							moveEntityWithCollisions( e.mesh, e, sepX * 0.5 * delta, sepZ * 0.5 * delta, delta, e.radius );
+
+						} else {
+
+							if ( ! playerDying && ! gameOver && horizDist >= 145 && horizDist <= 520 && e.jumpTimer <= 0 && e.isGrounded ) {
+
+								e.jumpTimer = e.jumpCooldown;
+								e.isJumpAttacking = true;
+								e.jumpDealtDamage = false;
+								e.isGrounded = false;
+								e.verticalVelocity = 450;
+								e.jumpTarget.set(
+									playerRig.position.x + Math.cos( i * 1.7 ) * 45,
+									playerRig.position.y,
+									playerRig.position.z + Math.sin( i * 1.7 ) * 45
+								);
+								setEnemyAnimation( e, 'jumpAttack', true );
+
+							} else if ( horizDist <= e.preferredRange ) {
+
+								if ( ! playerDying && ! gameOver && e.attackTimer <= 0 ) {
+
+									e.attackTimer = e.attackCooldown;
+									e.actionLockTimer = 0.45;
+									setEnemyAnimation( e, 'punch', true );
+
+									if ( Math.abs( playerRig.position.y - e.mesh.position.y ) <= 95 ) {
+
+										damagePlayer( 12 );
+
+									}
+
+								}
+								moveEntityWithCollisions( e.mesh, e, sepX * 0.65 * delta, sepZ * 0.65 * delta, delta, e.radius );
+
+							} else if ( horizDist < e.detectRange ) {
+
+								const nx = toPlayerX / ( horizDist || 1 );
+								const nz = toPlayerZ / ( horizDist || 1 );
+								moveX = ( nx * e.speed + sepX ) * delta;
+								moveZ = ( nz * e.speed + sepZ ) * delta;
+								setEnemyAnimation( e, 'run', false );
+								moveEntityWithCollisions( e.mesh, e, moveX, moveZ, delta, e.radius );
+
+							} else {
+
+								setEnemyAnimation( e, 'idle', false );
+								moveEntityWithCollisions( e.mesh, e, sepX * 0.5 * delta, sepZ * 0.5 * delta, delta, e.radius );
+
+							}
+
+						}
+
+					}
+
+					if ( e.mixer ) {
+
+						e.mixer.update( delta );
+
+					}
+
+				}
+
+				if ( removedAnyDying ) {
+
+					updateCombatHUD();
+					checkRoundCompletionIfNeeded();
+
+				}
+
+			}
+
+			function resetPlayerAndWave() {
+
+				if ( ! playerRig ) return;
+				clearDeathTimeout();
+
+				currentRound = 1;
+				nextRoundTimer = 0;
+				playerCoins = 0;
+				playerHp = PLAYER_MAX_HP;
+				playerInvulnTimer = 0;
+				playerShotCooldown = 0;
+				firingAnimTimer = 0;
+				hurricaneCooldownTimer = 0;
+				hurricaneActiveTimer = 0;
+				isHurricaneActive = false;
+				hurricaneTickTimer = 0;
+				isBigJumpActive = false;
+				bigJumpBoostSpeed = 0;
+				bigJumpFlipProgress = 0;
+				bigJumpFeedbackTimer = 0;
+				pendingJumpTimer = 0;
+				pendingJumpImpulse = 0;
+				healthSpawnTimer = 18.0;
+				playerDying = false;
+				gameOver = false;
+				isPaused = false;
+				isShopOpen = false;
+				isRightMouseDown = false;
+				isLeftMouseDown = false;
+				isVRTriggerDown = false;
+				keys.forward = false;
+				keys.backward = false;
+				keys.left = false;
+				keys.right = false;
+				keys.fireKey = false;
+
+				ownedWeaponIds = new Set( [ 'starter_rifle' ] );
+				equippedWeaponId = 'starter_rifle';
+				attachWeaponToCharacter();
+				setAimState( false );
+				updateBigJumpHUD();
+				hideBanner();
+
+				const startX = 0;
+				const startZ = 140;
+				playerRig.position.set( startX, getTerrainHeightAt( startX, startZ ), startZ );
+				playerRig.rotation.set( 0, 0, 0 );
+				verticalVelocity = 0;
+				isGrounded = true;
+				cameraYaw = 0;
+				cameraPitch = 0.04;
+				targetCameraYaw = 0;
+				targetCameraPitch = 0.04;
+				playAnimation( REST_ANIM );
+				setFirstPersonFBXAnimation( 'idle', false );
+
+				clearAllPickups();
+				spawnHealthBatch( 1 );
+				spawnWaveEnemies( currentRound );
+				updateCombatHUD();
+
+			}
+
+			function init() {
+
+				const container = document.createElement( 'div' );
+				document.body.appendChild( container );
+
+				scene = new THREE.Scene();
+				scene.background = new THREE.Color( 0xe5b887 );
+				scene.fog = new THREE.FogExp2( 0xdfb080, 0.0002 );
+
+				playerRig = new THREE.Group();
+				const initX = 0;
+				const initZ = 140;
+				playerRig.position.set( initX, getTerrainHeightAt( initX, initZ ), initZ );
+				scene.add( playerRig );
+
+				createHurricaneVisualAura();
+
+				camera = new THREE.PerspectiveCamera( NORMAL_FOV, window.innerWidth / window.innerHeight, 0.1, 9000 );
+				camera.up.set( 0, 1, 0 );
+				camera.position.set( 0, EYE_HEIGHT, FP_PC_FORWARD_OFFSET );
+				playerRig.add( camera );
+
+				createVRHudPanel();
+
+				const hemiLight = new THREE.HemisphereLight( 0xffe8c7, 0x75492b, 4.2 );
+				hemiLight.position.set( 0, 450, 0 );
+				scene.add( hemiLight );
+
+				const dirLight = new THREE.DirectionalLight( 0xfff2d6, 4.8 );
+				dirLight.position.set( 950, 760, - 1350 );
+				dirLight.castShadow = true;
+				dirLight.shadow.mapSize.width = 1024;
+				dirLight.shadow.mapSize.height = 1024;
+				dirLight.shadow.camera.near = 100;
+				dirLight.shadow.camera.far = 4500;
+				dirLight.shadow.camera.top = 2000;
+				dirLight.shadow.camera.bottom = - 2000;
+				dirLight.shadow.camera.left = - 2000;
+				dirLight.shadow.camera.right = 2000;
+				scene.add( dirLight );
+
+				buildCombatArenaScenario();
+
+				renderer = new THREE.WebGLRenderer( { antialias: true } );
+				renderer.setPixelRatio( Math.min( window.devicePixelRatio, 2 ) );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.shadowMap.enabled = true;
+				renderer.shadowMap.type = THREE.PCFShadowMap;
+				renderer.xr.enabled = true;
+				renderer.xr.setReferenceSpaceType( 'local-floor' );
+				renderer.setAnimationLoop( animate );
+				container.appendChild( renderer.domElement );
+
+				const vrButtonFallback = VRButton.createButton( renderer );
+				vrButtonFallback.style.display = 'none';
+				document.body.appendChild( vrButtonFallback );
+				setupVRLaserAndControllers();
+
+				renderer.domElement.tabIndex = 0;
+				renderer.domElement.style.outline = 'none';
+
+				renderer.domElement.addEventListener( 'contextmenu', function ( event ) {
+
+					event.preventDefault();
+
+				} );
+
+				renderer.domElement.addEventListener( 'mousedown', function ( event ) {
+
+					if ( isInVRSession ) return;
+					if ( ! gameStarted || isPaused || isShopOpen || playerDying || gameOver ) return;
+					renderer.domElement.focus();
+
+					if ( document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock ) {
+
+						renderer.domElement.requestPointerLock();
+
+					}
+
+					if ( event.button === 2 ) {
+
+						event.preventDefault();
+						isRightMouseDown = true;
+						setAimState( true );
+						firePlayerShot();
+
+					} else if ( event.button === 0 ) {
+
+						isLeftMouseDown = true;
+						firePlayerShot();
+
+					}
+
+				} );
+
+				window.addEventListener( 'mouseup', function ( event ) {
+
+					if ( event.button === 2 ) {
+
+						isRightMouseDown = false;
+						setAimState( false );
+
+					} else if ( event.button === 0 ) {
+
+						isLeftMouseDown = false;
+
+					}
+
+				} );
+
+				document.addEventListener( 'pointerlockchange', function () {
+
+					if ( isInVRSession ) return;
+					isPointerLocked = document.pointerLockElement === renderer.domElement;
+
+					if ( suppressNextPointerLockPause ) {
+
+						suppressNextPointerLockPause = false;
+						return;
+
+					}
+
+					if ( ! isPointerLocked && gameStarted && ! isPaused && ! isShopOpen && ! playerDying && ! gameOver ) {
+
+						setPaused( true );
+
+					}
+
+				} );
+
+				document.addEventListener( 'mousemove', onMouseMove );
+
+				window.addEventListener( 'resize', onWindowResize );
+				document.addEventListener( 'keydown', onKeyDown, true );
+				document.addEventListener( 'keyup', onKeyUp, true );
+
+				stats = new Stats();
+				container.appendChild( stats.dom );
+
+				const gui = new GUI();
+				gui.add( params, 'asset', assets ).onChange( function ( value ) {
+
+					loadAsset( value );
+
+				} );
+
+				guiAnimController = gui.add( params, 'animation', animationFiles ).onChange( function ( name ) {
+
+					playAnimation( name );
+
+				} );
+
+				const fpBodyFolder = gui.addFolder( 'Cuerpo 1.ª Persona' ).close();
+				fpBodyFolder.add( fpBodyAdjust, 'visible' ).name( 'Mostrar Cuerpo FBX' );
+				fpBodyFolder.add( fpBodyAdjust, 'armPitchSign', { 'Negativo (-1)': -1, 'Positivo (+1)': 1 } ).name( 'Sentido Brazos' );
+				fpBodyFolder.add( fpBodyAdjust, 'armReach', 0.2, 1.8, 0.05 ).name( 'Alcance Brazos' );
+				fpBodyFolder.add( fpBodyAdjust, 'forwardOffset', -20, 60, 1 ).name( 'Pos Z Cuerpo' );
+				fpBodyFolder.add( fpBodyAdjust, 'yOffset', -60, 30, 1 ).name( 'Pos Y Cuerpo' );
+
+				const weaponFolder = gui.addFolder( 'Ajuste Arma 3D' ).close();
+				weaponFolder.add( weaponAdjust, 'scaleMult', 0.3, 2.5, 0.05 ).name( 'Escala' ).onChange( updateWeaponMountTransform );
+				weaponFolder.add( weaponAdjust, 'posX', - 60, 60, 1 ).name( 'Pos X' ).onChange( updateWeaponMountTransform );
+				weaponFolder.add( weaponAdjust, 'posY', - 60, 60, 1 ).name( 'Pos Y' ).onChange( updateWeaponMountTransform );
+				weaponFolder.add( weaponAdjust, 'posZ', - 60, 60, 1 ).name( 'Pos Z' ).onChange( updateWeaponMountTransform );
+				weaponFolder.add( weaponAdjust, 'rotX', - Math.PI, Math.PI, 0.05 ).name( 'Rot X' ).onChange( updateWeaponMountTransform );
+				weaponFolder.add( weaponAdjust, 'rotY', - Math.PI, Math.PI, 0.05 ).name( 'Rot Y' ).onChange( updateWeaponMountTransform );
+				weaponFolder.add( weaponAdjust, 'rotZ', - Math.PI, Math.PI, 0.05 ).name( 'Rot Z' ).onChange( updateWeaponMountTransform );
+
+				guiMorphsFolder = gui.addFolder( 'Morphs' ).hide();
+
+				attachWeaponToCharacter();
+				updateCombatHUD();
+
+				loader = new FBXLoader( manager );
+				loadAsset( params.asset );
+
+				try {
+
+					const listener = new THREE.AudioListener();
+					camera.add( listener );
+
+					bgSound = new THREE.Audio( listener );
+					const audioLoader = new THREE.AudioLoader();
+					audioLoader.load( 'models/rgbe/templarssounds-templarsounds-armysiegecamp-550251.mp3', function ( buffer ) {
+
+						bgSound.setBuffer( buffer );
+						bgSound.setLoop( true );
+						bgSound.setVolume( 0.5 );
+						if ( gameStarted && ! isPaused && ! bgSound.isPlaying ) {
+
+							bgSound.play();
+
+						}
+
+					}, undefined, function ( err ) {
+
+						console.warn( 'Error cargando audio:', err );
+
+					} );
+
+				} catch ( audioErr ) {
+
+					console.warn( 'Audio omitido:', audioErr );
+
+				}
+
+			}
+
+			function onMouseMove( event ) {
+
+				if ( isInVRSession || ! isPointerLocked || ! gameStarted || isPaused || isShopOpen || playerDying ) return;
+
+				const dx = event.movementX || 0;
+				const dy = event.movementY || 0;
+
+				if ( Math.abs( dx ) > MAX_FRAME_MOUSE_DELTA || Math.abs( dy ) > MAX_FRAME_MOUSE_DELTA ) {
+
+					return;
+
+				}
+
+				const sens = isAiming ? AIM_MOUSE_SENSITIVITY : MOUSE_SENSITIVITY;
+				targetCameraYaw -= dx * sens;
+				targetCameraPitch -= dy * sens;
+				targetCameraPitch = THREE.MathUtils.clamp( targetCameraPitch, MIN_PITCH, MAX_PITCH );
+
+			}
+
+			function lockHipsRootMotion( clip ) {
+
+				clip.tracks.forEach( function ( track ) {
+
+					if ( track.name.endsWith( '.position' ) && track.name.toLowerCase().includes( 'hips' ) ) {
+
+						const values = track.values;
+						const startX = values[ 0 ];
+						const startZ = values[ 2 ];
+
+						for ( let i = 0; i < values.length; i += 3 ) {
+
+							values[ i ] = startX;
+							values[ i + 2 ] = startZ;
+
+						}
+
+					}
+
+				} );
+
+			}
+
+			function getDesiredPCMoveDirection() {
+
+				let fwd = 0;
+				let strafe = 0;
+				if ( keys.forward ) fwd += 1;
+				if ( keys.backward ) fwd -= 1;
+				if ( keys.right ) strafe += 1;
+				if ( keys.left ) strafe -= 1;
+
+				const fwdX = - Math.sin( playerRig.rotation.y );
+				const fwdZ = - Math.cos( playerRig.rotation.y );
+				const rightX = Math.cos( playerRig.rotation.y );
+				const rightZ = - Math.sin( playerRig.rotation.y );
+
+				return {
+					x: fwdX * fwd + rightX * strafe,
+					z: fwdZ * fwd + rightZ * strafe
+				};
+
+			}
+
+			function onKeyDown( event ) {
+
+				if ( event.code === 'Escape' ) {
+
+					if ( isShopOpen ) {
+
+						event.preventDefault();
+						setShopOpen( false );
+						return;
+
+					}
+					if ( gameStarted && ! playerDying && ! gameOver && ! isInVRSession ) {
+
+						event.preventDefault();
+						setPaused( ! isPaused );
+
+					}
+					return;
+
+				}
+
+				if ( ! gameStarted ) {
+
+					if ( event.code === 'Enter' ) {
+
+						startGameFromMenu();
+
+					}
+					return;
+
+				}
+
+				if ( event.code === 'KeyB' ) {
+
+					if ( ! playerDying && ! gameOver ) {
+
+						event.preventDefault();
+						setShopOpen( ! isShopOpen );
+
+					}
+					return;
+
+				}
+
+				if ( isPaused || isShopOpen ) return;
+
+				if ( event.code === 'Digit1' || event.code === 'Numpad1' ) {
+
+					selectWeaponByDigitKey( '1' );
+					return;
+
+				}
+				if ( event.code === 'Digit2' || event.code === 'Numpad2' ) {
+
+					selectWeaponByDigitKey( '2' );
+					return;
+
+				}
+				if ( event.code === 'Digit3' || event.code === 'Numpad3' ) {
+
+					selectWeaponByDigitKey( '3' );
+					return;
+
+				}
+				if ( event.code === 'Digit4' || event.code === 'Numpad4' ) {
+
+					selectWeaponByDigitKey( '4' );
+					return;
+
+				}
+
+				keys.shift = event.shiftKey;
+
+				switch ( event.code ) {
+
+					case 'KeyW':
+					case 'ArrowUp':
+						if ( playerDying || gameOver ) return;
+						keys.forward = true;
+						break;
+
+					case 'KeyS':
+					case 'ArrowDown':
+						if ( playerDying || gameOver ) return;
+						keys.backward = true;
+						break;
+
+					case 'KeyA':
+					case 'ArrowLeft':
+						if ( playerDying || gameOver ) return;
+						keys.left = true;
+						break;
+
+					case 'KeyD':
+					case 'ArrowRight':
+						if ( playerDying || gameOver ) return;
+						keys.right = true;
+						break;
+
+					case 'Space':
+						event.preventDefault();
+						if ( playerDying || gameOver ) return;
+						if ( isGrounded && pendingJumpTimer <= 0 ) {
+
+							if ( event.shiftKey || keys.shift ) {
+
+								const moveDir = getDesiredPCMoveDirection();
+								launchPlayerBigJump( moveDir.x, moveDir.z );
+
+							} else {
+
+								pendingJumpTimer = JUMP_TAKEOFF_DELAY;
+								pendingJumpImpulse = JUMP_IMPULSE;
+
+							}
+
+						}
+						break;
+
+					case 'KeyQ':
+						if ( playerDying || gameOver ) return;
+						triggerHurricaneKick();
+						break;
+
+					case 'KeyF':
+						if ( playerDying || gameOver ) return;
+						keys.fireKey = true;
+						firePlayerShot();
+						break;
+
+					case 'KeyR':
+						if ( gameOver || playerDying ) {
+
+							resetPlayerAndWave();
+
+						} else {
+
+							isHurricaneActive = false;
+							isBigJumpActive = false;
+							bigJumpBoostSpeed = 0;
+							bigJumpFlipProgress = 0;
+							pendingJumpTimer = 0;
+							firingAnimTimer = 0;
+							if ( playerRig ) playerRig.rotation.x = 0;
+							playAnimation( REST_ANIM );
+							setFirstPersonFBXAnimation( 'idle', false );
+
+						}
+						break;
+
+				}
+
+			}
+
+			function onKeyUp( event ) {
+
+				keys.shift = event.shiftKey;
+
+				switch ( event.code ) {
+
+					case 'KeyW':
+					case 'ArrowUp':
+						keys.forward = false;
+						break;
+
+					case 'KeyS':
+					case 'ArrowDown':
+						keys.backward = false;
+						break;
+
+					case 'KeyA':
+					case 'ArrowLeft':
+						keys.left = false;
+						break;
+
+					case 'KeyD':
+					case 'ArrowRight':
+						keys.right = false;
+						break;
+
+					case 'KeyF':
+						keys.fireKey = false;
+						break;
+
+				}
+
+			}
+
+			function loadExtraAnimations() {
+
+				if ( ! mixer ) return;
+
+				const animDefs = [
+					{ key: 'run', file: 'Standing Run Forward.fbx' },
+					{ key: 'punch', file: 'Mutant Punch.fbx' },
+					{ key: 'jumpAttack', file: 'Mutant Jump Attack.fbx' },
+					{ key: 'shootArrow', file: 'Shooting Arrow.fbx' },
+					{ key: 'death', file: 'Falling Forward Death.fbx' },
+					{ key: 'bigJump', file: 'Big Jump.fbx' },
+					{ key: 'jump', file: 'Jump.fbx' },
+					{ key: 'hurricaneKick', file: 'Hurricane Kick.fbx' }
+				];
+
+				let loadedCount = 0;
+
+				animDefs.forEach( function ( def ) {
+
+					loader.load( ANIM_FOLDER + def.file, function ( group ) {
+
+						if ( def.key === 'punch' || ( def.key === 'run' && ! meleeBaseModel ) ) {
+
+							meleeBaseModel = group;
+
+						}
+
+						if ( def.key === 'shootArrow' ) {
+
+							rangedBaseModel = group;
+
+						}
+
+						if ( group.animations && group.animations.length > 0 ) {
+
+							const clip = group.animations[ 0 ].clone();
+							clip.name = def.key;
+							lockHipsRootMotion( clip );
+							if ( def.key in enemyClips ) {
+
+								enemyClips[ def.key ] = clip;
+
+							}
+
+							if ( mixer ) {
+
+								if ( def.key === 'bigJump' ) actions[ 'Big Jump' ] = mixer.clipAction( clip );
+								if ( def.key === 'hurricaneKick' ) actions[ 'Hurricane Kick' ] = mixer.clipAction( clip );
+								if ( pendingAnimation === 'Big Jump' && def.key === 'bigJump' ) playAnimation( 'Big Jump' );
+								if ( pendingAnimation === 'Hurricane Kick' && def.key === 'hurricaneKick' ) playAnimation( 'Hurricane Kick' );
+
+							}
+
+							if ( fpFbxMixer ) {
+
+								if ( def.key === 'run' ) {
+
+									const rc = clip.clone();
+									lockHipsRootMotion( rc );
+									fpFbxActions.run = fpFbxMixer.clipAction( rc );
+
+								}
+								if ( def.key === 'hurricaneKick' ) {
+
+									const hc = clip.clone();
+									lockHipsRootMotion( hc );
+									fpFbxActions.hurricane = fpFbxMixer.clipAction( hc );
+
+								}
+								if ( ( def.key === 'bigJump' || def.key === 'jump' ) && ! fpFbxActions.jump ) {
+
+									const jc = clip.clone();
+									lockHipsRootMotion( jc );
+									fpFbxActions.jump = fpFbxMixer.clipAction( jc );
+
+								}
+
+							}
+
+						}
+
+						loadedCount ++;
+						if ( loadedCount === animDefs.length ) {
+
+							enemyAssetsReady = true;
+							if ( gameStarted && enemies.length === 0 ) {
+
+								spawnWaveEnemies( currentRound );
+
+							}
+
+						}
+
+					}, undefined, function ( err ) {
+
+						console.warn( 'No se pudo cargar animación:', def.file, err );
+						loadedCount ++;
+						if ( loadedCount === animDefs.length ) {
+
+							enemyAssetsReady = true;
+							if ( gameStarted && enemies.length === 0 ) {
+
+								spawnWaveEnemies( currentRound );
+
+							}
+
+						}
+
+					} );
+
+				} );
+
+			}
+
+			function playAnimation( name ) {
+
+				if ( ! mixer ) return;
+				if ( ! actions[ name ] ) {
+
+					pendingAnimation = name;
+					return;
+
+				}
+				pendingAnimation = null;
+				const nextAction = actions[ name ];
+				if ( activeAction && activeAction !== nextAction ) {
+
+					activeAction.stop();
+
+				}
+				nextAction.reset();
+				nextAction.play();
+				activeAction = nextAction;
+				currentAnimName = name;
+				params.animation = name;
+				if ( guiAnimController ) guiAnimController.updateDisplay();
+
+			}
+
+			function updatePlayerMovement( delta ) {
+
+				if ( ! playerRig || playerDying || gameOver || ! gameStarted || isPaused || isShopOpen ) return;
+				if ( isInVRSession ) return;
+
+				const lookBlend = 1 - Math.exp( - 24 * delta );
+				cameraYaw = THREE.MathUtils.lerp( cameraYaw, targetCameraYaw, lookBlend );
+				cameraPitch = THREE.MathUtils.lerp( cameraPitch, targetCameraPitch, lookBlend );
+
+				playerRig.rotation.y = cameraYaw;
+				playerRig.rotation.x = 0;
+				camera.position.set( 0, EYE_HEIGHT, FP_PC_FORWARD_OFFSET );
+
+				const flipPitch = getBigJumpFlipAngle();
+				_tempEuler.set( cameraPitch + flipPitch, 0, 0, 'YXZ' );
+				camera.quaternion.setFromEuler( _tempEuler );
+
+				const targetFov = ( isAiming ? AIM_FOV : NORMAL_FOV ) + ( isBigJumpActive ? BIG_JUMP_FOV_BOOST : 0 );
+				currentCameraFov = THREE.MathUtils.lerp( currentCameraFov, targetFov, 1 - Math.exp( - 14 * delta ) );
+				if ( Math.abs( camera.fov - currentCameraFov ) > 0.05 ) {
+
+					camera.fov = currentCameraFov;
+					camera.updateProjectionMatrix();
+
+				}
+
+				if ( pendingJumpTimer > 0 ) {
+
+					pendingJumpTimer -= delta;
+					if ( pendingJumpTimer <= 0 ) {
+
+						pendingJumpTimer = 0;
+						if ( isGrounded ) {
+
+							verticalVelocity = pendingJumpImpulse;
+							isGrounded = false;
+
+						}
+
+					}
+
+				}
+
+				let forwardDist = 0;
+				let strafeDist = 0;
+				const activeForwardSpeed = isAiming ? AIM_RUN_SPEED : RUN_SPEED;
+
+				if ( isHurricaneActive ) {
+
+					forwardDist = HURRICANE_FORWARD_SPEED * delta;
+
+				} else {
+
+					if ( keys.forward ) forwardDist += activeForwardSpeed * delta;
+					if ( keys.backward ) forwardDist -= BACKPEDAL_SPEED * delta;
+					if ( keys.left ) strafeDist -= AIM_STRAFE_SPEED * delta;
+					if ( keys.right ) strafeDist += AIM_STRAFE_SPEED * delta;
+
+				}
+
+				const fwdX = - Math.sin( playerRig.rotation.y );
+				const fwdZ = - Math.cos( playerRig.rotation.y );
+				const rightX = Math.cos( playerRig.rotation.y );
+				const rightZ = - Math.sin( playerRig.rotation.y );
+
+				let moveX = fwdX * forwardDist + rightX * strafeDist;
+				let moveZ = fwdZ * forwardDist + rightZ * strafeDist;
+
+				if ( isBigJumpActive && bigJumpBoostSpeed > 0 ) {
+
+					moveX += bigJumpDirX * bigJumpBoostSpeed * delta;
+					moveZ += bigJumpDirZ * bigJumpBoostSpeed * delta;
+
+				}
+
+				const playerPhysicsState = {
+					verticalVelocity,
+					isGrounded
+				};
+
+				moveEntityWithCollisions( playerRig, playerPhysicsState, moveX, moveZ, delta, PLAYER_RADIUS );
+				verticalVelocity = playerPhysicsState.verticalVelocity;
+				isGrounded = playerPhysicsState.isGrounded;
+
+			}
+
+			function loadAsset( asset ) {
+
+				loader.load( ANIM_FOLDER + asset + '.fbx', function ( group ) {
+
+					if ( object ) {
+
+						scene.remove( object );
+
+					}
+
+					object = group;
+					object.visible = false;
+					scene.add( object );
+
+					setupFirstPersonFBXFromSource( group );
+
+					mixer = new THREE.AnimationMixer( object );
+					if ( group.animations && group.animations.length > 0 ) {
+
+						const baseClip = group.animations[ 0 ].clone();
+						baseClip.name = REST_ANIM;
+						enemyClips.idle = baseClip.clone();
+						const baseAction = mixer.clipAction( baseClip );
+						actions[ REST_ANIM ] = baseAction;
+						playAnimation( REST_ANIM );
+
+					}
+
+					loadExtraAnimations();
+
+					guiMorphsFolder.children.forEach( ( child ) => child.destroy() );
+					guiMorphsFolder.hide();
+
+				}, undefined, function ( err ) {
+
+					console.error( 'Error cargando modelo base:', asset, err );
+
+				} );
+
+			}
+
+			function onWindowResize() {
+
+				if ( isInVRSession ) return;
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate( timestamp, frame ) {
+
+				const delta = Math.min( clock.getDelta(), 0.05 );
+				const elapsed = clock.elapsedTime;
+
+				if ( isPaused || isShopOpen ) {
+
+					updateFirstPersonBodyTransform( 0, elapsed );
+					updateHurricaneVisualAura( 0, elapsed );
+					updateWeaponMountTransform();
+					renderer.render( scene, camera );
+					stats.update();
+					return;
+
+				}
+
+				if ( playerInvulnTimer > 0 ) playerInvulnTimer = Math.max( 0, playerInvulnTimer - delta );
+
+				if ( gameStarted && ! playerDying && ! gameOver && nextRoundTimer > 0 ) {
+
+					nextRoundTimer -= delta;
+					if ( nextRoundTimer <= 0 ) {
+
+						nextRoundTimer = 0;
+						currentRound += 1;
+						hideBanner();
+						spawnWaveEnemies( currentRound );
+
+					}
+
+				}
+
+				updateVRGamepadInput( delta );
+				updateBigJumpState( delta );
+				updateShootingState( delta );
+				updateHurricaneAbility( delta );
+				updatePlayerMovement( delta );
+				updateEnemies( delta );
+				updateProjectiles( delta );
+				updatePickups( delta, elapsed );
+				updateFirstPersonBodyTransform( delta, elapsed );
+				updateHurricaneVisualAura( delta, elapsed );
+
+				if ( mixer ) mixer.update( delta );
+
+				updateWeaponMountTransform();
+
+				renderer.render( scene, camera );
+
+				stats.update();
+
+			}
+
+		</script>
+
+	</body>
+</html>
