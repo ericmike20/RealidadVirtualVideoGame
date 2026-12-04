@@ -659,6 +659,7 @@
 
 			let camera, scene, renderer, stats, object, loader, guiMorphsFolder, guiAnimController;
 			let playerRig;
+			let vrCameraRoot = null;
 			let mixer;
 			let actions = {};
 			let activeAction;
@@ -1669,7 +1670,7 @@
 				ctx.font = '19px sans-serif';
 				if ( isShopOpen ) {
 
-					ctx.fillText( 'TIENDA: [A] comprar/equipar | [Y] siguiente arma | [X] o [B] cerrar', 24, 266 );
+					ctx.fillText( 'TIENDA: Gatillo derecho/A compra y equipa | Gatillo izquierdo/B/X cierra', 24, 266 );
 
 				} else if ( gameOver ) {
 
@@ -1698,6 +1699,12 @@
 
 				playerRig.add( controllerRight );
 				playerRig.add( controllerLeft );
+				controllerLeft.addEventListener( 'selectstart', function () {
+					if ( isInVRSession && isShopOpen ) {
+						setShopOpen( false );
+						updateVRHudCanvas();
+					}
+				} );
 				playerRig.add( controllerGripRight );
 				playerRig.add( controllerGripLeft );
 
@@ -1723,6 +1730,25 @@
 				controllerRight.addEventListener( 'selectstart', function () {
 
 					if ( ! isInVRSession ) return;
+					if ( isShopOpen ) {
+						// Gatillo derecho: recorrer la tienda, comprar/equipar el arma siguiente.
+						const currentIndex = Math.max( 0, weaponCatalog.findIndex( w => w.id === equippedWeaponId ) );
+						const nextWeapon = weaponCatalog[ ( currentIndex + 1 ) % weaponCatalog.length ];
+						if ( nextWeapon ) {
+							if ( ownedWeaponIds.has( nextWeapon.id ) ) equipWeaponById( nextWeapon.id );
+							else if ( playerCoins >= nextWeapon.price ) {
+								playerCoins -= nextWeapon.price;
+								ownedWeaponIds.add( nextWeapon.id );
+								equippedWeaponId = nextWeapon.id;
+								updateCombatHUD();
+								attachWeaponToCharacter();
+							}
+							updateEquippedWeaponHUD();
+							renderWeaponShop();
+						}
+						updateVRHudCanvas();
+						return;
+					}
 					if ( ! gameStarted ) {
 
 						startGameFromMenu();
@@ -1759,6 +1785,8 @@
 				renderer.xr.addEventListener( 'sessionstart', function () {
 
 					isInVRSession = true;
+					if ( vrCameraRoot ) vrCameraRoot.position.y = EYE_HEIGHT;
+					camera.position.set( 0, 0, 0 );
 					if ( vrStatusNoteEl ) vrStatusNoteEl.textContent = 'Sesión VR activa';
 					if ( startScreenEl ) startScreenEl.style.display = 'none';
 					if ( pauseScreenEl ) pauseScreenEl.style.display = 'none';
@@ -1797,6 +1825,8 @@
 				renderer.xr.addEventListener( 'sessionend', function () {
 
 					isInVRSession = false;
+					if ( vrCameraRoot ) vrCameraRoot.position.y = 0;
+					camera.position.set( 0, EYE_HEIGHT, FP_PC_FORWARD_OFFSET );
 					isVRTriggerDown = false;
 					isVRGripRightDown = false;
 					twoHandStabilityFactor = 0;
@@ -1970,7 +2000,7 @@
 				}
 				vrPrevButtons.rightA = btnAPressed;
 
-				const btnBPressed = Boolean( rightPad && rightPad.buttons && rightPad.buttons[ 5 ] && rightPad.buttons[ 5 ].pressed );
+				const btnBPressed = Boolean( rightPad && rightPad.buttons && rightPad.buttons[ 5 ] && ( rightPad.buttons[ 5 ].pressed || rightPad.buttons[ 5 ].value > 0.55 ) );
 				if ( btnBPressed && ! vrPrevButtons.rightB ) {
 
 					if ( isShopOpen ) {
@@ -1982,7 +2012,7 @@
 				}
 				vrPrevButtons.rightB = btnBPressed;
 
-				const btnXPressed = Boolean( leftPad && leftPad.buttons && leftPad.buttons[ 4 ] && leftPad.buttons[ 4 ].pressed );
+				const btnXPressed = Boolean( leftPad && leftPad.buttons && leftPad.buttons[ 4 ] && ( leftPad.buttons[ 4 ].pressed || leftPad.buttons[ 4 ].value > 0.55 ) );
 				if ( btnXPressed && ! vrPrevButtons.leftX ) {
 
 					if ( gameStarted && ! playerDying && ! gameOver ) {
@@ -5477,10 +5507,16 @@
 
 				createHurricaneVisualAura();
 
+				// El mundo del juego está en centímetros, pero WebXR entrega la pose en metros.
+				// Para no dejar la vista pegada al suelo, separamos el origen de cámara del tracking del visor.
+				vrCameraRoot = new THREE.Group();
+				vrCameraRoot.name = 'VRCameraHeightRoot';
+				vrCameraRoot.position.set( 0, 0, 0 );
+				playerRig.add( vrCameraRoot );
 				camera = new THREE.PerspectiveCamera( NORMAL_FOV, window.innerWidth / window.innerHeight, 0.1, 9000 );
 				camera.up.set( 0, 1, 0 );
-				camera.position.set( 0, EYE_HEIGHT, FP_PC_FORWARD_OFFSET );
-				playerRig.add( camera );
+			camera.position.set( 0, EYE_HEIGHT, FP_PC_FORWARD_OFFSET );
+				vrCameraRoot.add( camera );
 
 				createVRHudPanel();
 
