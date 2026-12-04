@@ -1075,7 +1075,8 @@
 
 				// En el rig de Mixamo el personaje mira hacia +Z local; lo rotamos para alinearlo con -Z (vista de cámara)
 				fpFbxModel.rotation.set( 0, Math.PI, 0 );
-				fpFbxModel.position.set( 0, - 105, - 28 ); // Eleva el cuerpo visible para evitar que quede demasiado abajo en VR.
+				fpFbxModel.position.set( 0, - 148, - 28 );
+				fpFbxModel.scale.setScalar( 1 );
 				fpFbxGroup.add( fpFbxModel );
 
 				fpFbxMixer = new THREE.AnimationMixer( fpFbxModel );
@@ -1177,15 +1178,17 @@
 
 				if ( isInVRSession && controllerRight ) {
 
-					// En VR, posicionamos el grupo FBX delante de la vista/manos para acompañar el movimiento sin tapar el visor
-					fpFbxGroup.position.set(
-						bobX * 0.5,
-						- 4 + offsetY * 0.35,
-						- 14 + recoilKick * 0.5 + offsetZ * 0.35
-					);
+					// WebXR expresa la altura del visor en metros; el FBX original está en centímetros.
+					// Reducimos el modelo a escala real y lo colocamos debajo de la cámara, no debajo del suelo.
+					fpFbxModel.scale.setScalar( 0.01 );
+					fpFbxModel.position.set( 0, - 1.48, - 0.28 );
+					fpFbxGroup.position.set( bobX * 0.005, 0, - 0.14 + recoilKick * 0.005 );
 					fpFbxGroup.rotation.set( 0.08, 0, 0 );
 
 				} else {
+
+					fpFbxModel.scale.setScalar( 1 );
+					fpFbxModel.position.set( 0, - 148, - 28 );
 
 					fpFbxGroup.position.set(
 						bobX + aimOffsetX,
@@ -1666,18 +1669,7 @@
 				ctx.font = '19px sans-serif';
 				if ( isShopOpen ) {
 
-					ctx.fillStyle = '#ffd43b';
-					ctx.font = 'bold 19px sans-serif';
-					ctx.fillText( 'ARSENAL — Y: cambiar arma | X: cerrar', 24, 242 );
-					ctx.font = '16px sans-serif';
-					weaponCatalog.forEach( function ( item, index ) {
-						const isOwned = ownedWeaponIds.has( item.id );
-						const isEquipped = equippedWeaponId === item.id;
-						const status = isEquipped ? 'EQUIPADA' : ( isOwned ? 'DISPONIBLE' : `${item.price} monedas` );
-						ctx.fillStyle = isEquipped ? '#6ef59b' : ( isOwned ? '#f4e7dc' : '#ffd180' );
-						ctx.fillText( `${item.slotKey}. ${item.name}`, 24, 260 + index * 15 );
-						ctx.fillText( status, 365, 260 + index * 15 );
-					} );
+					ctx.fillText( 'TIENDA: [A] comprar/equipar | [Y] siguiente arma | [X] o [B] cerrar', 24, 266 );
 
 				} else if ( gameOver ) {
 
@@ -1939,7 +1931,26 @@
 				const btnAPressed = Boolean( rightPad && rightPad.buttons && rightPad.buttons[ 4 ] && rightPad.buttons[ 4 ].pressed );
 				if ( btnAPressed && ! vrPrevButtons.rightA ) {
 
-					if ( gameStarted && ! isPaused && ! isShopOpen && ! playerDying && ! gameOver && isGrounded && pendingJumpTimer <= 0 ) {
+					if ( gameStarted && isShopOpen && ! playerDying && ! gameOver ) {
+
+						// A selecciona la siguiente arma de la tienda y la compra/equipa si es posible.
+						const currentIndex = weaponCatalog.findIndex( w => w.id === equippedWeaponId );
+						const nextWeapon = weaponCatalog[ ( currentIndex + 1 ) % weaponCatalog.length ];
+						if ( nextWeapon ) {
+							if ( ownedWeaponIds.has( nextWeapon.id ) ) {
+								equipWeaponById( nextWeapon.id );
+							} else if ( playerCoins >= nextWeapon.price ) {
+								playerCoins -= nextWeapon.price;
+								ownedWeaponIds.add( nextWeapon.id );
+								equippedWeaponId = nextWeapon.id;
+								updateCombatHUD();
+								attachWeaponToCharacter();
+							}
+							updateEquippedWeaponHUD();
+							renderWeaponShop();
+						}
+
+					} else if ( gameStarted && ! isPaused && ! isShopOpen && ! playerDying && ! gameOver && isGrounded && pendingJumpTimer <= 0 ) {
 
 						if ( isVRGripRightDown ) {
 
@@ -1962,7 +1973,11 @@
 				const btnBPressed = Boolean( rightPad && rightPad.buttons && rightPad.buttons[ 5 ] && rightPad.buttons[ 5 ].pressed );
 				if ( btnBPressed && ! vrPrevButtons.rightB ) {
 
-					triggerHurricaneKick();
+					if ( isShopOpen ) {
+						setShopOpen( false );
+					} else {
+						triggerHurricaneKick();
+					}
 
 				}
 				vrPrevButtons.rightB = btnBPressed;
@@ -2240,11 +2255,9 @@
 					_tempRightPos.setFromMatrixPosition( controllerRight.matrixWorld );
 					_tempLeftPos.setFromMatrixPosition( controllerLeft.matrixWorld );
 
+					weaponMountNode.position.copy( _tempRightPos );
+
 					_tempDir.set( 0, 0, - 1 ).transformDirection( controllerRight.matrixWorld ).normalize();
-					// El arma sigue la pose del controlador DERECHO y queda ligeramente delante de la mano.
-					weaponMountNode.position.copy( _tempRightPos ).addScaledVector( _tempDir, 0.10 );
-					weaponMountNode.quaternion.copy( controllerRight.getWorldQuaternion( new THREE.Quaternion() ) );
-					weaponMountNode.rotateY( Math.PI );
 
 					if ( twoHandStabilityFactor > 0.01 && _tempRightPos.distanceToSquared( _tempLeftPos ) > 0.0001 ) {
 
