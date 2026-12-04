@@ -1357,20 +1357,47 @@
 			// =========================================================================
 			// BIG JUMP CON MAROMETA (1.ª PERSONA Y VR)
 			// =========================================================================
+			// Vectores temporales reutilizables (evita crear objetos cada frame)
+			const _vrHeadFwd = new THREE.Vector3();
+			const _vrHeadUp = new THREE.Vector3();
+
+			// CORREGIDO: antes se usaba renderer.xr.getCamera().getWorldDirection(), que devolvía la matriz
+			// del cuadro anterior (o sin actualizar) y hacía que, al girar con el joystick derecho, el joystick
+			// izquierdo caminara en dirección desfasada/invertida.
+			// Ahora: dirección = giro ACTUAL del playerRig (joystick derecho) + orientación local de la cabeza.
 			function getVRHorizontalForwardAndRight( outForward, outRight ) {
 
-				const xrCam = renderer.xr.getCamera();
-				xrCam.getWorldDirection( outForward );
-				outForward.y = 0;
-				if ( outForward.lengthSq() < 0.0001 ) {
+				const rigYaw = playerRig.rotation.y;
 
-					outForward.set( - Math.sin( playerRig.rotation.y ), 0, - Math.cos( playerRig.rotation.y ) );
+				// Hacia dónde mira la cabeza, en espacio local del rig (el rig aún no la rota)
+				_vrHeadFwd.set( 0, 0, - 1 ).applyQuaternion( camera.quaternion );
+				_vrHeadFwd.y = 0;
 
-				} else {
+				if ( _vrHeadFwd.lengthSq() < 0.0025 ) {
 
-					outForward.normalize();
+					// Mirando casi recto arriba/abajo: usar el vector "arriba" de la cabeza como referencia horizontal.
+					// Mirando hacia abajo, "arriba" apunta hacia adelante; mirando hacia arriba, apunta hacia atrás.
+					_vrHeadUp.set( 0, 1, 0 ).applyQuaternion( camera.quaternion );
+					const lookingUp = new THREE.Vector3( 0, 0, - 1 ).applyQuaternion( camera.quaternion ).y > 0;
+					_vrHeadFwd.set( _vrHeadUp.x, 0, _vrHeadUp.z );
+					if ( lookingUp ) _vrHeadFwd.negate();
 
 				}
+
+				if ( _vrHeadFwd.lengthSq() < 0.0001 ) _vrHeadFwd.set( 0, 0, - 1 );
+				_vrHeadFwd.normalize();
+
+				// Rotar por el giro actual del rig alrededor de Y (misma convención que THREE rotation.y)
+				const c = Math.cos( rigYaw );
+				const s = Math.sin( rigYaw );
+				outForward.set(
+					_vrHeadFwd.x * c + _vrHeadFwd.z * s,
+					0,
+					- _vrHeadFwd.x * s + _vrHeadFwd.z * c
+				);
+				outForward.normalize();
+
+				// Derecha = forward x up
 				outRight.set( - outForward.z, 0, outForward.x );
 
 			}
